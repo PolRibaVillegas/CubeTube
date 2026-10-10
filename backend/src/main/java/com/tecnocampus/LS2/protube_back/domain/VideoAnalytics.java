@@ -1,6 +1,5 @@
 package com.tecnocampus.LS2.protube_back.domain;
 
-import lombok.Setter;
 import lombok.Getter;
 
 import java.util.Date;
