@@ -1,5 +1,4 @@
 package com.tecnocampus.LS2.protube_back.domain;
 
-public class Video2 {
-
+public class Video {
 }
