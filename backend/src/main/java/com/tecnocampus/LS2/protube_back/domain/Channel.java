@@ -1,4 +1,60 @@
 package com.tecnocampus.LS2.protube_back.domain;
 
+import java.util.LinkedList;
+import lombok.Setter;
+import lombok.Getter;
+
 public class Channel {
+    // A channel is like a repository of a videos form a certain user.
+    // It has a name, a description, and a list of vídeos. The videos are represented by the Video class.
+    // The channel also has a list of subscribers, which are represented by the User class.
+    // The channel has a unique id for the database.
+
+    @Getter
+    private int channel_id;
+    @Getter
+    @Setter
+    private String channel_name;
+    @Getter
+    @Setter
+    private String channel_description;
+    @Getter
+    @Setter
+    private LinkedList<Integer> videos;
+    @Getter
+    @Setter
+    private LinkedList<Integer> subscribers;
+
+    // Constructor Method:
+
+    public Channel(String channel_name) {
+        this.channel_id = 0; //channelDB.getNextId();
+        this.channel_name = channel_name;
+        this.channel_description = "Lorem ipsum";
+        this.videos = new LinkedList<Integer>();
+        this.subscribers = new LinkedList<Integer>();
+    }
+
+    // Utility Methods:
+
+    public void ResetChannel() {
+        this.videos.clear();
+        this.subscribers.clear();
+    }
+
+    public void addVideo(int video_uploaded_id) {
+        this.videos.add(video_uploaded_id);
+    }
+
+    public void removeVideo(int video_removed_id) {
+        this.videos.remove(Integer.valueOf(video_removed_id));
+    }
+
+    public void addSubscriber(int user_id) {
+        this.subscribers.add(user_id);
+    }
+
+    public void removeSubscriber(int user_id) {
+        this.subscribers.remove(Integer.valueOf(user_id));
+    }
 }
