@@ -25,10 +25,13 @@ public class Channel {
     @Setter
     private LinkedList<Integer> subscribers;
 
+    // Statick atribute to keep track of the next channel id to be assigned
+    private static int nextChannelId = 0;
+
     // Constructor Method:
 
     public Channel(String channel_name) {
-        this.channel_id = 0; //channelDB.getNextId();
+        this.channel_id = nextChannelId++;
         this.channel_name = channel_name;
         this.channel_description = "Lorem ipsum";
         this.videos = new LinkedList<Integer>();

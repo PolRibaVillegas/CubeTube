@@ -23,9 +23,13 @@ public class User {
     @Setter
     private String enmail;
 
+    // Static atribute to keep track of the next user id to be assigned
+    private static int nextUserId = 0;
+
+
     // Constructor Method:
     public User(String username, String password, String enmail) {
-        this.user_id = 0; //userDB.getNextId();
+        this.user_id = nextUserId++;
         this.username = username;
         this.password = password;
         this.enmail = enmail;
