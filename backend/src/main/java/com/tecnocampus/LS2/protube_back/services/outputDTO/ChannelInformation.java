@@ -1,10 +1,11 @@
 package com.tecnocampus.LS2.protube_back.services.outputDTO;
 
+import java.util.LinkedList;
+
 public record ChannelInformation (
-        int channel_id,
+        String channel_id,
         String channel_name,
         String channel_description,
-        LinkedList<Integer> videos,
-        LinkedList<Integer> subscribers
-
+        int total_videos,
+        int total_subscribers
 ){}
