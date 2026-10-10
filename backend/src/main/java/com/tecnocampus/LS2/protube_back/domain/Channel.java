@@ -38,6 +38,14 @@ public class Channel {
         this.subscribers = new LinkedList<Integer>();
     }
 
+    public Channel(String channel_name, String channel_description) {
+        this.channel_id = nextChannelId++;
+        this.channel_name = channel_name;
+        this.channel_description = channel_description;
+        this.videos = new LinkedList<Integer>();
+        this.subscribers = new LinkedList<Integer>();
+    }
+
     // Utility Methods:
 
     public void ResetChannel() {
