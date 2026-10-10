@@ -5,7 +5,7 @@ import lombok.Getter;
 
 public class User {
     // User is a class that represents a user in the system.
-    // It has an id for the database, a username, a password, and an email.
+    // It a username, a password, and an email.
     // The user can have a channel, which is represented by the Channel class.
     // The user has a unique id for the database.
 
@@ -25,7 +25,6 @@ public class User {
 
     // Static atribute to keep track of the next user id to be assigned
     private static int nextUserId = 0;
-
 
     // Constructor Method:
     public User(String username, String password, String enmail) {
