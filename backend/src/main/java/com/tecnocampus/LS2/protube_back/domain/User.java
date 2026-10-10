@@ -21,17 +21,18 @@ public class User {
     private String password;
     @Getter
     @Setter
-    private String enmail;
+    private String email;
 
     // Static atribute to keep track of the next user id to be assigned
     private static int nextUserId = 0;
 
     // Constructor Method:
+
     public User(String username, String password, String enmail) {
         this.user_id = nextUserId++;
         this.username = username;
         this.password = password;
-        this.enmail = enmail;
+        this.email = enmail;
 
         String channelName = username + "'s channel";
         channel = new Channel(channelName);

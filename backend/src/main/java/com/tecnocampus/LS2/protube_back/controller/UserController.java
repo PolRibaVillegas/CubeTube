@@ -22,8 +22,8 @@ public class UserController {
 
     // 1. As a user, I wanna be able to register in the application
     // TODO
-    @PostMapping("username/password/enmail")
+    @PostMapping("username/password/email")
     public void RegisterUser(){
-        userService.RegisterUser();
+        userService.RegisterUser(//*Aquí deneria pasarle el username, la password y el email*//);
     }
 }
