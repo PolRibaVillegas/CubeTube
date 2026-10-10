@@ -37,4 +37,9 @@ public class CommentSection {
     public void removeComment(int comment_id) {
         this.comments.remove(comment_id);
     }
+
+    public void addLikeComment(int comment_id) {
+        // This method is a placeholder for adding a like to a comment.
+        // The implementation will depend on the Comment class and how likes are handled.
+    }
 }
