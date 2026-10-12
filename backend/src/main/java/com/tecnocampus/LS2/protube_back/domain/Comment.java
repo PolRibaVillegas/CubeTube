@@ -1,16 +1,20 @@
 package com.tecnocampus.LS2.protube_back.domain;
 
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
 import lombok.Setter;
 import lombok.Getter;
 
 import java.util.LinkedList;
 
+@Entity
 public class Comment {
     // A comment is a class that represents a comment in the system.
     // It has a text, a number of likes, a user_id, and a father_comment_id.
     // It also has a list of user_ids that have liked
     // The comment has a unique id for the database.
 
+    @Id
     @Getter
     private int comment_id;
     @Getter
@@ -30,6 +34,16 @@ public class Comment {
     private static int nextCommentId = 0;
 
     // Constructor Method:
+
+    public Comment() {
+        this.comment_id = nextCommentId++;
+        this.text = "Lorem ipsum";
+        this.user_id = -1;
+        this.father_comment_id = -1;
+
+        this.liked_by_users = new LinkedList<Integer>();
+        this.likes = 0;
+    }
 
     public Comment(String text, int user_id, int father_comment_id) {
         this.comment_id = nextCommentId++;

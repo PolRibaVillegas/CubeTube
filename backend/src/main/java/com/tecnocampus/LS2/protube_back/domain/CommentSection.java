@@ -1,14 +1,18 @@
 package com.tecnocampus.LS2.protube_back.domain;
 
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
 import lombok.Getter;
 
 import java.util.LinkedList;
 
+@Entity
 public class CommentSection {
     // A comment section is a class that represents a comment section in the system.
     // It has a list of comments, which are represented by the Comment class.
     // The comment section has a unique id for the database.
 
+    @Id
     @Getter
     private int comment_section_id;
     @Getter
