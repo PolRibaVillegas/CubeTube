@@ -39,10 +39,18 @@ public class ChannelController {
     }
 
     //4. As a registered user, I want to unsubscribe to a channel.
-    @PostMapping("/unsubscribe")
+    @PutMapping("/unsubscribe")
     @ResponseStatus(HttpStatus.OK)
     public ChannelInformation unsubscribe (@RequestParam int channel_id, @RequestParam int user_id) {
         return channelService.unsubscribe(channel_id, user_id);
+    }
+
+    //5. As a registered user I want to create a new video and add it to my own channel
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public ChannelInformation create_video( @RequestBody ChannelCommand channelCommand, @RequestParam int channel_id, @RequestParam String video_name, @RequestParam long duration, @RequestParam int user_id) {
+        return channelService.create_video(channelCommand, channel_id, video_name, duration, user_id);
+
     }
 
 }
