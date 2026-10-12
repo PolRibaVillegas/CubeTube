@@ -5,6 +5,7 @@ import com.tecnocampus.LS2.protube_back.services.inputDTO.UserCommand;
 import com.tecnocampus.LS2.protube_back.services.mapper.UserMapper;
 import com.tecnocampus.LS2.protube_back.services.outputDTO.UserInformation;
 import org.springframework.stereotype.Service;
+import org.springframework.web.bind.annotation.RequestParam;
 
 @Service
 public class UserService {
@@ -19,5 +20,9 @@ public class UserService {
         // After successfully registering the user, you can return the UserInformation object.
 
         return UserMapper.outputToInformation(new_user);
+    }
+    public UserInformation LogoutUser(int user_id) {
+        return null;
+        //TODO
     }
 }

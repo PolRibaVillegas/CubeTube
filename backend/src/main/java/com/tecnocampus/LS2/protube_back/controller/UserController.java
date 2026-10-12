@@ -23,4 +23,11 @@ public class UserController {
     public UserInformation RegisterUser(@RequestBody UserCommand userCommand) {
         return userService.RegisterUser(userCommand);
     }
+
+    // 2. As a registerer user I want to close my actual session
+    @PutMapping("/logout")
+    @ResponseStatus(HttpStatus.OK)
+    public UserInformation LogoutUser(@RequestParam int user_id) {
+        return userService.LogoutUser(user_id);
+    }
 }
