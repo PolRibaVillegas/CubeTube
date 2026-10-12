@@ -32,4 +32,10 @@ public class ChannelService {
         //TODO
         return null;
     }
+
+    public ChannelInformation create_video(ChannelCommand channelCommand, int channelId, String videoName, long duration, int user_id) {
+        //TODO
+        //Create a function, that creates a new video for the channel of the user.
+        return null;
+    }
 }
