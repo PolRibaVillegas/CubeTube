@@ -15,4 +15,21 @@ public class ChannelService {
 
         return null; // TODO
     }
+
+    public ChannelInformation change_description(int channelId, String newDescription) {
+        // Similar to the one above , we want to ask the repository
+        // to give us the channel id, of the channel we want to change the description of
+        // TODO
+        return null;
+    }
+
+    public ChannelInformation subscribe(int channelId, int userId) {
+        //TODO
+        return null;
+    }
+
+    public ChannelInformation unsubscribe(int channelId, int userId) {
+        //TODO
+        return null;
+    }
 }

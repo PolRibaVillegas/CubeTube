@@ -23,4 +23,26 @@ public class ChannelController {
     public ChannelInformation change_name (@RequestParam int channel_id, @RequestParam String new_name) {
         return channelService.change_name(channel_id, new_name);
     }
+
+    //2. As a registered user, I want to change the description of my channel.
+    @PutMapping("/change_description")
+    @ResponseStatus(HttpStatus.OK)
+    public ChannelInformation change_description (@RequestParam int channel_id, @RequestParam String new_description) {
+        return channelService.change_description(channel_id, new_description);
+    }
+
+    //3. As a registered user, I want to subscribe to a channel.
+    @PostMapping("/subscribe")
+    @ResponseStatus(HttpStatus.OK)
+    public ChannelInformation subscribe (@RequestParam int channel_id, @RequestParam int user_id) {
+        return channelService.subscribe(channel_id, user_id);
+    }
+
+    //4. As a registered user, I want to unsubscribe to a channel.
+    @PostMapping("/unsubscribe")
+    @ResponseStatus(HttpStatus.OK)
+    public ChannelInformation unsubscribe (@RequestParam int channel_id, @RequestParam int user_id) {
+        return channelService.unsubscribe(channel_id, user_id);
+    }
+
 }
