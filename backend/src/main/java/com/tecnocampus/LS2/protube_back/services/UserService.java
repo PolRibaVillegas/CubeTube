@@ -21,6 +21,10 @@ public class UserService {
 
         return UserMapper.outputToInformation(new_user);
     }
+    public UserInformation LoginUser(String email, String password) {
+        return null;
+        //TODO
+    }
     public UserInformation LogoutUser(int user_id) {
         return null;
         //TODO

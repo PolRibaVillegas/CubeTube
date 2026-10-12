@@ -23,8 +23,14 @@ public class UserController {
     public UserInformation RegisterUser(@RequestBody UserCommand userCommand) {
         return userService.RegisterUser(userCommand);
     }
+    // 3. As a user, I want to log in to my current session
+    @PostMapping("/login")
+    @ResponseStatus(HttpStatus.OK)
+    public UserInformation LoginUser(@RequestParam String email, String password) {
+        return userService.LoginUser(email, password);
+    }
 
-    // 2. As a registerer user I want to close my actual session
+    // 3. As a registerer user I want to close my actual session
     @PutMapping("/logout")
     @ResponseStatus(HttpStatus.OK)
     public UserInformation LogoutUser(@RequestParam int user_id) {
