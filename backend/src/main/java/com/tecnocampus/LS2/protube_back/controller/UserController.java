@@ -23,10 +23,10 @@ public class UserController {
     public UserInformation RegisterUser(@RequestBody UserCommand userCommand) {
         return userService.RegisterUser(userCommand);
     }
-    // 3. As a user, I want to log in to my current session
+    // 2. As a user, I want to log in to my current session
     @PostMapping("/login")
     @ResponseStatus(HttpStatus.OK)
-    public UserInformation LoginUser(@RequestParam String email, String password) {
+    public UserInformation LoginUser(@RequestParam String email,@RequestParam String password) {
         return userService.LoginUser(email, password);
     }
 
@@ -35,5 +35,11 @@ public class UserController {
     @ResponseStatus(HttpStatus.OK)
     public UserInformation LogoutUser(@RequestParam int user_id) {
         return userService.LogoutUser(user_id);
+    }
+    // 4. As a registered user, I want to change my username
+    @PutMapping("/username")
+    @ResponseStatus(HttpStatus.OK)
+    public UserInformation ChangeUsername(@RequestParam int user_id, @RequestParam String new_username) {
+        return userService.ChangeUsername(user_id, new_username);
     }
 }

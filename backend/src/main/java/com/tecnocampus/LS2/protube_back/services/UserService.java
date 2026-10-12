@@ -29,4 +29,8 @@ public class UserService {
         return null;
         //TODO
     }
+    public UserInformation ChangeUsername(int user_id, String new_username) {
+        return null;
+        //TODO
+    }
 }
