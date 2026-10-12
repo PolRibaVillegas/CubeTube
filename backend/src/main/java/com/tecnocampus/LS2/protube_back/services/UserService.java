@@ -33,4 +33,8 @@ public class UserService {
         return null;
         //TODO
     }
+    public UserInformation ChangePassword(int user_id, String new_password) {
+        return null;
+        //TODO
+    }
 }

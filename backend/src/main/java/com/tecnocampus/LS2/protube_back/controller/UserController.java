@@ -42,4 +42,10 @@ public class UserController {
     public UserInformation ChangeUsername(@RequestParam int user_id, @RequestParam String new_username) {
         return userService.ChangeUsername(user_id, new_username);
     }
+    // 5. As a registered user, I want to change my password
+    @PutMapping("/password")
+    @ResponseStatus(HttpStatus.OK)
+    public UserInformation ChangePassword(@RequestParam int user_id, @RequestParam String new_password) {
+        return userService.ChangePassword(user_id, new_password);
+    }
 }
