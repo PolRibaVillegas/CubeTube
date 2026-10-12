@@ -37,4 +37,8 @@ public class UserService {
         return null;
         //TODO
     }
+    public UserInformation DeleteAccount(int user_id) {
+        return null;
+        //TODO
+    }
 }

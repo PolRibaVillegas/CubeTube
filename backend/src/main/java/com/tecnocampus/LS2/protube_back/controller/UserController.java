@@ -37,15 +37,23 @@ public class UserController {
         return userService.LogoutUser(user_id);
     }
     // 4. As a registered user, I want to change my username
-    @PutMapping("/username")
+    @PutMapping("/change_username")
     @ResponseStatus(HttpStatus.OK)
     public UserInformation ChangeUsername(@RequestParam int user_id, @RequestParam String new_username) {
         return userService.ChangeUsername(user_id, new_username);
     }
     // 5. As a registered user, I want to change my password
-    @PutMapping("/password")
+    @PutMapping("/change_password")
     @ResponseStatus(HttpStatus.OK)
     public UserInformation ChangePassword(@RequestParam int user_id, @RequestParam String new_password) {
         return userService.ChangePassword(user_id, new_password);
     }
-}
+
+    // 6. As a registered user, I want to delete my account
+    @DeleteMapping("/delete_account")
+    @ResponseStatus(HttpStatus.OK)
+    public UserInformation DeleteAccount(@RequestParam int user_id) {
+        return userService.DeleteAccount(user_id);
+        }
+    }
+
