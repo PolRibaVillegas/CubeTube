@@ -1,19 +1,24 @@
 package com.tecnocampus.LS2.protube_back.domain;
 
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
 import lombok.Getter;
 
+import java.time.LocalDate;
 import java.util.Date;
 import java.util.LinkedList;
 
+@Entity
 public class VideoAnalytics {
     // A video analytics is a class that represents the analytics of a video in the system.
     // It has a number of views (with the day of the view), number of comments and a number of likes.
     // The video analytics has a unique id for the database.
 
+    @Id
     @Getter
     private int video_analytics_id;
     @Getter
-    LinkedList<Date> views;// The number of views is a list of dates, each date represents a view of the video.
+    LinkedList<LocalDate> views;// The number of views is a list of dates, each date represents a view of the video.
     @Getter
     private int likes;
     @Getter
@@ -26,7 +31,7 @@ public class VideoAnalytics {
 
     public VideoAnalytics() {
         this.video_analytics_id = nextVideoAnalyticsId++;
-        this.views = new LinkedList<Date>();
+        this.views = new LinkedList<LocalDate>();
         this.likes = 0;
         this.comments = 0;
     }
@@ -40,7 +45,7 @@ public class VideoAnalytics {
     }
 
     public void addView() {
-        this.views.add(new Date());
+        this.views.add(LocalDate.now());
     }
 
     public void addLike() {

@@ -1,17 +1,22 @@
 package com.tecnocampus.LS2.protube_back.domain;
 
+import jakarta.persistence.*;
 import lombok.Setter;
 import lombok.Getter;
 
+@Entity
 public class User {
     // User is a class that represents a user in the system.
     // It a username, a password, and an email.
     // The user can have a channel, which is represented by the Channel class.
     // The user has a unique id for the database.
 
+    @Id
     @Getter
     private int user_id;
     @Getter
+    @OneToOne
+    @JoinColumn(name = "channel_channel_id")
     private Channel channel;
     @Getter
     @Setter
@@ -27,6 +32,16 @@ public class User {
     private static int nextUserId = 0;
 
     // Constructor Method:
+
+    public User() {
+        this.user_id = nextUserId++;
+        this.username = "Lorem ipsum";
+        this.password = "Lorem ipsum";
+        this.email = "Lorem ipsum";
+
+        String channelName = username + "'s channel";
+        channel = new Channel(channelName);
+    }
 
     public User(String username, String password, String enmail) {
         this.user_id = nextUserId++;
