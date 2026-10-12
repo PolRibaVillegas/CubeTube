@@ -53,4 +53,11 @@ public class ChannelController {
 
     }
 
+    //6. As a registered user I want to delete an existing video of my channel
+    @PutMapping("/delete_video")
+    @ResponseStatus(HttpStatus.OK)
+    public ChannelInformation delete_video(@RequestParam int channel_id, @RequestParam int video_id, @RequestParam int user_id) {
+        return channelService.delete_video(channel_id, video_id, user_id);
+    }
+
 }

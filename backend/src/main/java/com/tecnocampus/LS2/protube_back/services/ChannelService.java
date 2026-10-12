@@ -38,4 +38,10 @@ public class ChannelService {
         //Create a function, that creates a new video for the channel of the user.
         return null;
     }
+
+    public ChannelInformation delete_video(int channelId, int videoId, int userId) {
+        //TODO
+        //Create a function that deletes and existing video of the user channel
+        return null;
+    }
 }
