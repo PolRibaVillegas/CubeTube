@@ -6,6 +6,7 @@ import com.tecnocampus.LS2.protube_back.persistance.ChannelRepository;
 import com.tecnocampus.LS2.protube_back.persistance.UserRepository;
 import com.tecnocampus.LS2.protube_back.services.inputDTO.ChannelCommand;
 import com.tecnocampus.LS2.protube_back.services.mapper.ChannelMapper;
+import com.tecnocampus.LS2.protube_back.services.mapper.UserMapper;
 import com.tecnocampus.LS2.protube_back.services.outputDTO.ChannelInformation;
 import org.springframework.stereotype.Service;
 
@@ -22,11 +23,16 @@ public class ChannelService {
     }
 
     public ChannelInformation change_name(int channel_id, String new_name) {
-        // Ask the repository to give us the channel with the name of t
-        // we need the ID of the channel
-        // and also the new name of the channel
+        Channel channel_to_change = channelRepository.findById(channel_id).orElse(null);
 
-        return null; // TODO
+        if (channel_to_change != null) {
+            channel_to_change.setChannel_name(new_name);
+            channel_to_change = channelRepository.save(channel_to_change);
+            return ChannelMapper.outputToInformation(channel_to_change);
+        }
+
+        return null;
+
     }
 
     public ChannelInformation change_description(int channelId, String newDescription) {
