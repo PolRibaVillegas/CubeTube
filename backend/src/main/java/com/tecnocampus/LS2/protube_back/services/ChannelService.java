@@ -57,6 +57,19 @@ public class ChannelService {
 
     public ChannelInformation unsubscribe(int channelId, int userId) {
         //TODO
+
+        Channel unsubscribedChannel = channelRepository.findById(channelId).orElse(null);
+        User unsubscribingUser = userRepository.findById(userId).orElse(null);
+
+        if (unsubscribedChannel == null || unsubscribingUser == null)
+            return null; // TODO Throw NotFoundException
+
+        if (!unsubscribedChannel.getSubscribers().contains(userId))
+            return null; // // TODO Throw BadRequestException
+
+        unsubscribedChannel.addSubscriber(userId);
+        channelRepository.delete(unsubscribedChannel);
+
         return null;
     }
 
