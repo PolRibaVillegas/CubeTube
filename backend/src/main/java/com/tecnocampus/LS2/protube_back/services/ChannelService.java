@@ -1,12 +1,25 @@
 package com.tecnocampus.LS2.protube_back.services;
 
 import com.tecnocampus.LS2.protube_back.domain.Channel;
+import com.tecnocampus.LS2.protube_back.domain.User;
+import com.tecnocampus.LS2.protube_back.persistance.ChannelRepository;
+import com.tecnocampus.LS2.protube_back.persistance.UserRepository;
 import com.tecnocampus.LS2.protube_back.services.inputDTO.ChannelCommand;
+import com.tecnocampus.LS2.protube_back.services.mapper.ChannelMapper;
 import com.tecnocampus.LS2.protube_back.services.outputDTO.ChannelInformation;
 import org.springframework.stereotype.Service;
 
 @Service
 public class ChannelService {
+
+    private final ChannelRepository channelRepository;
+    private final UserRepository userRepository;
+
+    // Constructor injection of the repositories
+    public ChannelService(ChannelRepository channelRepository, UserRepository userRepository) {
+        this.channelRepository = channelRepository;
+        this.userRepository = userRepository;
+    }
 
     public ChannelInformation change_name(int channel_id, String new_name) {
         // Ask the repository to give us the channel with the name of t
@@ -24,8 +37,22 @@ public class ChannelService {
     }
 
     public ChannelInformation subscribe(int channelId, int userId) {
-        //TODO
-        return null;
+        Channel subscribedChannel = channelRepository.findById(channelId).orElse(null);
+        User subscribingUser = userRepository.findById(userId).orElse(null);
+
+        if (subscribedChannel == null || subscribingUser == null)
+            return null; // TODO Throw NotFoundException
+
+        if (subscribedChannel.getSubscribers().contains(userId))
+            return null; // // TODO Throw BadRequestException
+
+        subscribedChannel.addSubscriber(userId);
+        channelRepository.save(subscribedChannel);
+
+        // INFO FUTURE: We will implement notifications in the future, so we will have to create a notification to the channel owner,
+        // that a new user has subscribed to his channel.
+
+        return ChannelMapper.outputToInformation(subscribedChannel);
     }
 
     public ChannelInformation unsubscribe(int channelId, int userId) {
