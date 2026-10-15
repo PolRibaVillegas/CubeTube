@@ -38,7 +38,15 @@ public class ChannelService {
     public ChannelInformation change_description(int channelId, String newDescription) {
         // Similar to the one above , we want to ask the repository
         // to give us the channel id, of the channel we want to change the description of
-        // TODO
+
+        Channel channel_to_change = channelRepository.findById(channelId).orElse(null);
+
+        if (channel_to_change != null) {
+            channel_to_change.setChannel_description(newDescription);
+            channel_to_change = channelRepository.save(channel_to_change);
+            return ChannelMapper.outputToInformation(channel_to_change);
+        }
+
         return null;
     }
 
