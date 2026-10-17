@@ -2,10 +2,12 @@ package com.tecnocampus.LS2.protube_back.services;
 
 import com.tecnocampus.LS2.protube_back.domain.Channel;
 import com.tecnocampus.LS2.protube_back.domain.User;
+import com.tecnocampus.LS2.protube_back.domain.Video;
 import com.tecnocampus.LS2.protube_back.persistance.ChannelRepository;
 import com.tecnocampus.LS2.protube_back.persistance.UserRepository;
 import com.tecnocampus.LS2.protube_back.services.inputDTO.ChannelCommand;
 import com.tecnocampus.LS2.protube_back.services.mapper.ChannelMapper;
+import com.tecnocampus.LS2.protube_back.services.mapper.UserMapper;
 import com.tecnocampus.LS2.protube_back.services.outputDTO.ChannelInformation;
 import org.springframework.stereotype.Service;
 
@@ -22,17 +24,30 @@ public class ChannelService {
     }
 
     public ChannelInformation change_name(int channel_id, String new_name) {
-        // Ask the repository to give us the channel with the name of t
-        // we need the ID of the channel
-        // and also the new name of the channel
+        Channel channel_to_change = channelRepository.findById(channel_id).orElse(null);
 
-        return null; // TODO
+        if (channel_to_change != null) {
+            channel_to_change.setChannel_name(new_name);
+            channel_to_change = channelRepository.save(channel_to_change);
+            return ChannelMapper.outputToInformation(channel_to_change);
+        }
+
+        return null;
+
     }
 
     public ChannelInformation change_description(int channelId, String newDescription) {
         // Similar to the one above , we want to ask the repository
         // to give us the channel id, of the channel we want to change the description of
-        // TODO
+
+        Channel channel_to_change = channelRepository.findById(channelId).orElse(null);
+
+        if (channel_to_change != null) {
+            channel_to_change.setChannel_description(newDescription);
+            channel_to_change = channelRepository.save(channel_to_change);
+            return ChannelMapper.outputToInformation(channel_to_change);
+        }
+
         return null;
     }
 
@@ -57,18 +72,50 @@ public class ChannelService {
 
     public ChannelInformation unsubscribe(int channelId, int userId) {
         //TODO
-        return null;
+
+        Channel unsubscribedChannel = channelRepository.findById(channelId).orElse(null);
+        User unsubscribingUser = userRepository.findById(userId).orElse(null);
+
+        if (unsubscribedChannel == null || unsubscribingUser == null)
+            return null; // TODO Throw NotFoundException
+
+        if (!unsubscribedChannel.getSubscribers().contains(userId))
+            return null; // // TODO Throw BadRequestException
+
+        unsubscribedChannel.removeSubscriber(userId);
+        channelRepository.save(unsubscribedChannel);
+
+        return ChannelMapper.outputToInformation(unsubscribedChannel);
     }
 
     public ChannelInformation create_video(ChannelCommand channelCommand, int channelId, String videoName, long duration, int user_id) {
         //TODO
         //Create a function, that creates a new video for the channel of the user.
-        return null;
+        Channel channel = ChannelMapper.inputToDomain(channelCommand);
+        User user = userRepository.findById(user_id).orElse(null);
+        Video video = new Video(videoName, duration);
+
+        if  (channel == null || user == null)
+            return null; // TODO Throw NotFoundException
+        if (channel.getSubscribers().contains(user_id))
+            channel.getVideos().add(video.getVideo_id());
+        channelRepository.save(channel);
+
+        return ChannelMapper.outputToInformation(channel);
     }
 
     public ChannelInformation delete_video(int channelId, int videoId, int userId) {
         //TODO
         //Create a function that deletes and existing video of the user channel
-        return null;
+        Channel channel = channelRepository.findById(channelId).orElse(null);
+        User user = userRepository.findById(userId).orElse(null);
+        //Implement a function that deletes a video from the channel, if the user is the owner of the channel.
+        if (channel == null || user == null)
+            return null; // TODO Throw NotFoundException
+        if (!channel.getSubscribers().contains(userId))
+            return null; // TODO Throw BadRequestException
+        channel.removeVideo(videoId);
+        channelRepository.save(channel);
+        return ChannelMapper.outputToInformation(channel);
     }
 }
