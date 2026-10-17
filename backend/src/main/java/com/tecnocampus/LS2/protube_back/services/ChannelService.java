@@ -82,10 +82,10 @@ public class ChannelService {
         if (!unsubscribedChannel.getSubscribers().contains(userId))
             return null; // // TODO Throw BadRequestException
 
-        unsubscribedChannel.addSubscriber(userId);
+        unsubscribedChannel.removeSubscriber(userId);
         channelRepository.delete(unsubscribedChannel);
 
-        return null;
+        return ChannelMapper.outputToInformation(unsubscribedChannel);
     }
 
     public ChannelInformation create_video(ChannelCommand channelCommand, int channelId, String videoName, long duration, int user_id) {
