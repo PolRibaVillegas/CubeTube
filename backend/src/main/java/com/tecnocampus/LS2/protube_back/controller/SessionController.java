@@ -39,7 +39,7 @@ public class SessionController {
     @PutMapping("/logout")
     @ResponseStatus(HttpStatus.OK)
     public SessionInformation Logout(@RequestParam int user_id) {
-        return sessionService.LogoutUser();
+        return sessionService.LogoutUser(user_id);
     }
 
     // As a registered user, with an active session, I want to extend my deadtime session
