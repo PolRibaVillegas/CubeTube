@@ -11,4 +11,9 @@ public class VideoService {
 
         return List.of("video1", "video2");
     }
+
+    public Object getVideoStatistics(int user_id, int video_id) {
+        return null;
+        //TODO
+    }
 }
