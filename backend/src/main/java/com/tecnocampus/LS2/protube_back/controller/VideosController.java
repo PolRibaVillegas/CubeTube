@@ -28,4 +28,10 @@ public class VideosController {
     public Object getVideoStatistics(@RequestParam int user_id, @PathVariable int video_id) {
         return videoService.getVideoStatistics(user_id, video_id);
     }
+    // 2. As a user, I want to search videos in the search bar by title or keywords
+    @GetMapping("/search")
+    @ResponseStatus(HttpStatus.OK)
+    public List<Object> searchVideos(@RequestParam String query) {
+        return videoService.searchVideos(query);
+    }
 }

@@ -16,4 +16,8 @@ public class VideoService {
         return null;
         //TODO
     }
+    public List<Object> searchVideos(String query) {
+        return null;
+        //TODO
+    }
 }
