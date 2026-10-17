@@ -3,6 +3,7 @@ package com.tecnocampus.LS2.protube_back.controller;
 import com.tecnocampus.LS2.protube_back.services.CommentService;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+import java.util.List;
 
 
 @RestController
@@ -39,6 +40,12 @@ public class CommentController {
                                  @RequestParam int parent_comment_id,
                                  @RequestParam String content) {
         return commentService.replyToComment(user_id, parent_comment_id, content);
+    }
+    // 4. As a user, I want to see the interactions between users in comments
+    @GetMapping("/video/{video_id}")
+    @ResponseStatus(HttpStatus.OK)
+    public List<Object> getCommentsByVideo(@PathVariable int video_id) {
+        return commentService.getCommentsByVideo(video_id);
     }
 }
 
