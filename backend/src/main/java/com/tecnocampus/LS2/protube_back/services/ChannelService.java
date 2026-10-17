@@ -107,6 +107,10 @@ public class ChannelService {
     public ChannelInformation delete_video(int channelId, int videoId, int userId) {
         //TODO
         //Create a function that deletes and existing video of the user channel
-        return null;
+        Channel channel = channelRepository.findById(channelId).orElse(null);
+        User user = userRepository.findById(userId).orElse(null);
+        channel.getVideos().delete(videoId);
+        channelRepository.save(channel);
+        return ChannelMapper.outputToInformation(channel);
     }
 }
