@@ -83,7 +83,7 @@ public class ChannelService {
             return null; // // TODO Throw BadRequestException
 
         unsubscribedChannel.removeSubscriber(userId);
-        channelRepository.delete(unsubscribedChannel);
+        channelRepository.save(unsubscribedChannel);
 
         return ChannelMapper.outputToInformation(unsubscribedChannel);
     }
