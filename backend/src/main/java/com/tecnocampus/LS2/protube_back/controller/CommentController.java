@@ -25,11 +25,20 @@ public class CommentController {
     }
 
     // 2. As a registered user, I want to like a comment
-    @PutMapping("/like")
+    @PutMapping("/likeComment")
     @ResponseStatus(HttpStatus.OK)
     public Object likeComment(@RequestParam int user_id,
                               @RequestParam int comment_id) {
         return commentService.likeComment(user_id, comment_id);
+    }
+
+    // 3. As a registered user, I want to reply to a comment
+    @PostMapping("/replyComment")
+    @ResponseStatus(HttpStatus.CREATED)
+    public Object replyToComment(@RequestParam int user_id,
+                                 @RequestParam int parent_comment_id,
+                                 @RequestParam String content) {
+        return commentService.replyToComment(user_id, parent_comment_id, content);
     }
 }
 

@@ -14,4 +14,9 @@ public class CommentService {
         return null;
         //TODO
     }
+
+    public Object replyToComment(int user_id, int parent_comment_id, String content) {
+        return null;
+        //TODO
+    }
 }
