@@ -109,7 +109,12 @@ public class ChannelService {
         //Create a function that deletes and existing video of the user channel
         Channel channel = channelRepository.findById(channelId).orElse(null);
         User user = userRepository.findById(userId).orElse(null);
-        channel.getVideos().delete(videoId);
+        //Implement a function that deletes a video from the channel, if the user is the owner of the channel.
+        if (channel == null || user == null)
+            return null; // TODO Throw NotFoundException
+        if (!channel.getSubscribers().contains(userId))
+            return null; // TODO Throw BadRequestException
+        channel.removeVideo(videoId);
         channelRepository.save(channel);
         return ChannelMapper.outputToInformation(channel);
     }
