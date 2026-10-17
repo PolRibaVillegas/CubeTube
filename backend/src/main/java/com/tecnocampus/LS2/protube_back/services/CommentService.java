@@ -9,4 +9,9 @@ public class CommentService {
     return null;
     //TODO
     }
+
+    public Object likeComment(int user_id, int comment_id) {
+        return null;
+        //TODO
+    }
 }

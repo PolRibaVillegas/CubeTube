@@ -23,4 +23,13 @@ public class CommentController {
                                 @RequestParam String content) {
         return commentService.createComment(user_id, video_id, content);
     }
+
+    // 2. As a registered user, I want to like a comment
+    @PutMapping("/like")
+    @ResponseStatus(HttpStatus.OK)
+    public Object likeComment(@RequestParam int user_id,
+                              @RequestParam int comment_id) {
+        return commentService.likeComment(user_id, comment_id);
+    }
 }
+
