@@ -2,6 +2,7 @@ package com.tecnocampus.LS2.protube_back.services;
 
 import com.tecnocampus.LS2.protube_back.domain.Channel;
 import com.tecnocampus.LS2.protube_back.domain.User;
+import com.tecnocampus.LS2.protube_back.domain.Video;
 import com.tecnocampus.LS2.protube_back.persistance.ChannelRepository;
 import com.tecnocampus.LS2.protube_back.persistance.UserRepository;
 import com.tecnocampus.LS2.protube_back.services.inputDTO.ChannelCommand;
@@ -81,21 +82,40 @@ public class ChannelService {
         if (!unsubscribedChannel.getSubscribers().contains(userId))
             return null; // // TODO Throw BadRequestException
 
-        unsubscribedChannel.addSubscriber(userId);
-        channelRepository.delete(unsubscribedChannel);
+        unsubscribedChannel.removeSubscriber(userId);
+        channelRepository.save(unsubscribedChannel);
 
-        return null;
+        return ChannelMapper.outputToInformation(unsubscribedChannel);
     }
 
     public ChannelInformation create_video(ChannelCommand channelCommand, int channelId, String videoName, long duration, int user_id) {
         //TODO
         //Create a function, that creates a new video for the channel of the user.
-        return null;
+        Channel channel = ChannelMapper.inputToDomain(channelCommand);
+        User user = userRepository.findById(user_id).orElse(null);
+        Video video = new Video(videoName, duration);
+
+        if  (channel == null || user == null)
+            return null; // TODO Throw NotFoundException
+        if (channel.getSubscribers().contains(user_id))
+            channel.getVideos().add(video.getVideo_id());
+        channelRepository.save(channel);
+
+        return ChannelMapper.outputToInformation(channel);
     }
 
     public ChannelInformation delete_video(int channelId, int videoId, int userId) {
         //TODO
         //Create a function that deletes and existing video of the user channel
-        return null;
+        Channel channel = channelRepository.findById(channelId).orElse(null);
+        User user = userRepository.findById(userId).orElse(null);
+        //Implement a function that deletes a video from the channel, if the user is the owner of the channel.
+        if (channel == null || user == null)
+            return null; // TODO Throw NotFoundException
+        if (!channel.getSubscribers().contains(userId))
+            return null; // TODO Throw BadRequestException
+        channel.removeVideo(videoId);
+        channelRepository.save(channel);
+        return ChannelMapper.outputToInformation(channel);
     }
 }
