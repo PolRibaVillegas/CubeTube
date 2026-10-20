@@ -1,10 +1,12 @@
 package com.tecnocampus.LS2.protube_back.domain;
 
+import jakarta.persistence.Table;
 import jakarta.persistence.*;
 import lombok.Setter;
 import lombok.Getter;
 
 @Entity
+@Table(name = "users")
 public class User {
     // User is a class that represents a user in the system.
     // It a username, a password, and an email.
