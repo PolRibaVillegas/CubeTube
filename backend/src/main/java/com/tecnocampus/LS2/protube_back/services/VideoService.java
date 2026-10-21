@@ -1,5 +1,6 @@
 package com.tecnocampus.LS2.protube_back.services;
 
+import com.tecnocampus.LS2.protube_back.services.outputDTO.VideosInformation;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -8,16 +9,14 @@ import java.util.List;
 public class VideoService {
 
     public List<String> getVideos() {
-
-        return List.of("video1", "video2");
+        return List.of();
     }
 
-    public Object getVideoStatistics(int user_id, int video_id) {
+    public VideosInformation getVideoStatistics(int user_id, int video_id) {
         return null;
-        //TODO
     }
-    public List<Object> searchVideos(String query) {
-        return null;
-        //TODO
+
+    public List<VideosInformation> searchVideos(String query) {
+        return List.of();
     }
 }

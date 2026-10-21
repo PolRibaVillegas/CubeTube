@@ -1,5 +1,7 @@
 package com.tecnocampus.LS2.protube_back.services;
 
+import com.tecnocampus.LS2.protube_back.services.inputDTO.CommentCommand;
+import com.tecnocampus.LS2.protube_back.services.outputDTO.CommentInformation;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -7,23 +9,19 @@ import java.util.List;
 @Service
 public class CommentService {
 
-    public Object createComment(int user_id, int video_id, String content) {
-    return null;
-    //TODO
+    public CommentInformation createComment(CommentCommand commentCommand) {
+        return null;
     }
 
-    public Object likeComment(int user_id, int comment_id) {
+    public CommentInformation likeComment(int user_id, int comment_id) {
         return null;
-        //TODO
     }
 
-    public Object replyToComment(int user_id, int parent_comment_id, String content) {
+    public CommentInformation replyToComment(int user_id, int parent_comment_id, String content) {
         return null;
-        //TODO
     }
 
-    public List<Object> getCommentsByVideo(int video_id) {
+    public List<CommentInformation> getCommentsByVideo(int video_id) {
         return null;
-        //TODO
     }
 }
