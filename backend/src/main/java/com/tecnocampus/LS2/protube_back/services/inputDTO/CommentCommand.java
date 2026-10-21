@@ -1,0 +1,7 @@
+package com.tecnocampus.LS2.protube_back.services.inputDTO;
+
+public record CommentCommand(
+        int user_id,
+        int video_id,
+        String content
+) {}
