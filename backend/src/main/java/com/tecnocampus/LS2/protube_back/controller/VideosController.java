@@ -1,12 +1,9 @@
 package com.tecnocampus.LS2.protube_back.controller;
 
 import com.tecnocampus.LS2.protube_back.services.VideoService;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
@@ -14,12 +11,27 @@ import java.util.List;
 @RequestMapping("/api/videos")
 public class VideosController {
 
-    @Autowired
-    VideoService videoService;
+    private final VideoService videoService;
+
+    public VideosController(VideoService videoService) {
+        this.videoService = videoService;
+    }
 
     @GetMapping("")
     public ResponseEntity<List<String>> getVideos() {
         return ResponseEntity.ok().body(videoService.getVideos());
+    }
 
+    // 1. As a registered user, I want to view the statistics of one of my published videos
+    @GetMapping("/{video_id}/statistics")
+    @ResponseStatus(HttpStatus.OK)
+    public Object getVideoStatistics(@RequestParam int user_id, @PathVariable int video_id) {
+        return videoService.getVideoStatistics(user_id, video_id);
+    }
+    // 2. As a user, I want to search videos in the search bar by title or keywords
+    @GetMapping("/search")
+    @ResponseStatus(HttpStatus.OK)
+    public List<Object> searchVideos(@RequestParam String query) {
+        return videoService.searchVideos(query);
     }
 }
