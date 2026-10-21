@@ -1,21 +1,21 @@
 package com.tecnocampus.LS2.protube_back.services.mapper;
 
-import com.tecnocampus.LS2.protube_back.domain.Comment;
-import com.tecnocampus.LS2.protube_back.services.inputDTO.CommentCommand;
-import com.tecnocampus.LS2.protube_back.services.outputDTO.CommentInformation;
+import com.tecnocampus.LS2.protube_back.domain.User;
+import com.tecnocampus.LS2.protube_back.services.inputDTO.UserCommand;
+import com.tecnocampus.LS2.protube_back.services.outputDTO.UserInformation;
 
-public class CommentMapper {
-
-    public static Comment inputToDomain(CommentCommand commentCommand) {
-        return new Comment(commentCommand.user_id(), commentCommand.video_id(), commentCommand.content());
+public class UserMapper {
+    public static User inputToDomain(UserCommand userCommand) {
+        return new User(userCommand.username(), userCommand.email(), userCommand.password());
     }
 
-    public static CommentInformation outputToInformation(Comment comment) {
-        return new CommentInformation(
-                String.valueOf(comment.getComment_id()),
-                String.valueOf(comment.getUser_id()),
-                String.valueOf(comment.getVideo_id()),
-                comment.getContent()
+    public static UserInformation outputToInformation(User user) {
+        return new UserInformation(
+                String.valueOf(user.getUser_id()),
+                String.valueOf(user.getChannel()),
+                user.getUsername(),
+                user.getPassword(),
+                user.getEmail()
         );
     }
 }
