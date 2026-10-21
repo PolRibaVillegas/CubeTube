@@ -24,6 +24,22 @@
   width: min(100%, 1100px);
 }
 
+.App-header section > label {
+  display: block;
+  margin-bottom: 0.5rem;
+  text-align: left;
+}
+
+#video-search {
+  box-sizing: border-box;
+  width: 100%;
+  margin-bottom: 2rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid #697386;
+  border-radius: 0.35rem;
+  font: inherit;
+}
+
 .video-list {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
@@ -51,6 +67,7 @@
 
 .video-card h3 {
   margin-top: 0;
+  margin-bottom: 0;
 }
 
 .App-link {

@@ -8,11 +8,16 @@ type BackendVideo = Omit<Video, 'id'> & {
 };
 
 function normalizeVideo(video: BackendVideo): Video {
+  const mediaBaseUrl = getEnv().MEDIA_BASE_URL;
+  const url = video.url.startsWith('/media/')
+    ? `${mediaBaseUrl}/${video.url.slice('/media/'.length)}`
+    : video.url;
+
   return {
     id: String(video.id ?? video.video_id),
     title: video.title,
     description: video.description,
-    url: video.url,
+    url,
     duration: video.duration,
     views: video.views,
     likes: video.likes,
