@@ -5,6 +5,7 @@ public record VideosInformation(
         String title,
         String description,
         String url,
+        double duration,
         int views,
         int likes
 ) {}

@@ -19,7 +19,7 @@ public class VideosController {
     }
 
     @GetMapping("")
-    public ResponseEntity<List<String>> getVideos() {
+    public ResponseEntity<List<VideosInformation>> getVideos() {
         return ResponseEntity.ok().body(videoService.getVideos());
     }
 
