@@ -78,6 +78,12 @@ describe('VideoList', () => {
     expect(screen.queryByRole('list')).not.toBeInTheDocument();
   });
 
+  it('shows the error state', () => {
+    render(<VideoList error="No se han podido cargar los videos." />);
+
+    expect(screen.getByRole('alert')).toHaveTextContent('No se han podido cargar los videos.');
+  });
+
   it('renders the six most-viewed videos with playable media and titles only', () => {
     render(<VideoList videos={videos} />);
 
@@ -97,5 +103,13 @@ describe('VideoList', () => {
     expect(screen.getAllByRole('listitem')).toHaveLength(1);
     expect(screen.getByRole('heading', { name: 'Video fuera de los más vistos' })).toBeInTheDocument();
     expect(screen.getByLabelText('Reproducir Video fuera de los más vistos')).toBeInTheDocument();
+  });
+
+  it('shows a message when no videos match the search', () => {
+    render(<VideoList videos={videos} />);
+
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'missing video' } });
+
+    expect(screen.getByRole('status')).toHaveTextContent('No se encontraron videos.');
   });
 });
