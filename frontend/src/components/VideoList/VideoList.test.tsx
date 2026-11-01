@@ -93,6 +93,7 @@ describe('VideoList', () => {
     expect(screen.getByRole('heading', { name: 'Video 3' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Primer video' })).toBeInTheDocument();
     expect(screen.queryByText('Descripción del segundo video')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'View more' })).toBeInTheDocument();
   });
 
   it('filters videos by title', () => {
@@ -111,5 +112,26 @@ describe('VideoList', () => {
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'missing video' } });
 
     expect(screen.getByRole('status')).toHaveTextContent('No se encontraron videos.');
+  });
+
+  it('reveals 18 more videos each time View more is clicked', () => {
+    const manyVideos: Video[] = Array.from({ length: 30 }, (_, index) => ({
+      id: `video-${index}`,
+      title: `Video ${index}`,
+      description: 'Descripción',
+      url: `/media/video-${index}.mp4`,
+      duration: 90,
+      views: 30 - index,
+      likes: 1,
+    }));
+
+    render(<VideoList videos={manyVideos} />);
+
+    expect(screen.getAllByRole('listitem')).toHaveLength(6);
+    fireEvent.click(screen.getByRole('button', { name: 'View more' }));
+    expect(screen.getAllByRole('listitem')).toHaveLength(24);
+    fireEvent.click(screen.getByRole('button', { name: 'View more' }));
+    expect(screen.getAllByRole('listitem')).toHaveLength(30);
+    expect(screen.queryByRole('button', { name: 'View more' })).not.toBeInTheDocument();
   });
 });

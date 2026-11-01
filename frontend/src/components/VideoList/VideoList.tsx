@@ -8,21 +8,25 @@ type Props = {
   error?: string | null;
 };
 
+const INITIAL_VIDEO_COUNT = 6;
+const ADDITIONAL_VIDEO_COUNT = 18;
+
 export function VideoList({ videos: videosFromProps, isLoading: isLoadingFromProps, error: errorFromProps }: Props) {
   const store = useVideoStore();
   const videos = videosFromProps ?? store.videos;
   const isLoading = isLoadingFromProps ?? store.isLoading;
   const error = errorFromProps ?? store.error;
   const [searchTerm, setSearchTerm] = useState('');
+  const [visibleCount, setVisibleCount] = useState(INITIAL_VIDEO_COUNT);
   const normalizedSearchTerm = searchTerm.trim().toLocaleLowerCase();
+  const sortedVideos = useMemo(() => [...videos].sort((first, second) => second.views - first.views), [videos]);
   const visibleVideos = useMemo(() => {
-    const sortedVideos = [...videos].sort((first, second) => second.views - first.views);
-    const matchingVideos = normalizedSearchTerm
-      ? sortedVideos.filter((video) => video.title.toLocaleLowerCase().includes(normalizedSearchTerm))
-      : sortedVideos.slice(0, 6);
+    if (normalizedSearchTerm) {
+      return sortedVideos.filter((video) => video.title.toLocaleLowerCase().includes(normalizedSearchTerm));
+    }
 
-    return matchingVideos;
-  }, [videos, normalizedSearchTerm]);
+    return sortedVideos.slice(0, visibleCount);
+  }, [normalizedSearchTerm, sortedVideos, visibleCount]);
 
   return (
     <section aria-labelledby="video-list-title">
@@ -42,16 +46,23 @@ export function VideoList({ videos: videosFromProps, isLoading: isLoadingFromPro
         <p role="status">No se encontraron videos.</p>
       )}
       {!isLoading && !error && visibleVideos.length > 0 && (
-        <ul className="video-list">
-          {visibleVideos.map((video) => (
-            <li key={video.id}>
-              <article className="video-card">
-                <video controls preload="metadata" src={video.url} aria-label={`Reproducir ${video.title}`} />
-                <h3>{video.title}</h3>
-              </article>
-            </li>
-          ))}
-        </ul>
+        <>
+          <ul className="video-list">
+            {visibleVideos.map((video) => (
+              <li key={video.id}>
+                <article className="video-card">
+                  <video controls preload="metadata" src={video.url} aria-label={`Reproducir ${video.title}`} />
+                  <h3>{video.title}</h3>
+                </article>
+              </li>
+            ))}
+          </ul>
+          {!normalizedSearchTerm && visibleVideos.length < sortedVideos.length && (
+            <button type="button" onClick={() => setVisibleCount((count) => count + ADDITIONAL_VIDEO_COUNT)}>
+              View more
+            </button>
+          )}
+        </>
       )}
     </section>
   );
