@@ -51,12 +51,22 @@ const videos: Video[] = [
 ];
 
 describe('VideoList', () => {
+  const playMock = jest.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+  const pauseMock = jest.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => undefined);
+
   beforeEach(() => {
+    playMock.mockClear();
+    pauseMock.mockClear();
     mockedUseVideoStore.mockReturnValue({
       videos: [],
       isLoading: false,
       error: null,
     });
+  });
+
+  afterAll(() => {
+    playMock.mockRestore();
+    pauseMock.mockRestore();
   });
 
   it('shows the loading state', () => {
@@ -112,6 +122,19 @@ describe('VideoList', () => {
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'missing video' } });
 
     expect(screen.getByRole('status')).toHaveTextContent('No se encontraron videos.');
+  });
+
+  it('previews a video while hovering and resets it when leaving', () => {
+    render(<VideoList videos={videos} />);
+    const video = screen.getAllByLabelText(/^Reproducir/)[0];
+
+    fireEvent.mouseEnter(video);
+    expect(playMock).toHaveBeenCalledTimes(1);
+    expect(video).toHaveProperty('muted', true);
+
+    fireEvent.mouseLeave(video);
+    expect(pauseMock).toHaveBeenCalledTimes(1);
+    expect(video).toHaveProperty('currentTime', 0);
   });
 
   it('reveals 18 more videos each time View more is clicked', () => {

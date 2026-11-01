@@ -51,7 +51,24 @@ export function VideoList({ videos: videosFromProps, isLoading: isLoadingFromPro
             {visibleVideos.map((video) => (
               <li key={video.id}>
                 <article className="video-card">
-                  <video controls preload="metadata" src={video.url} aria-label={`Reproducir ${video.title}`} />
+                  <video
+                    controls
+                    muted
+                    playsInline
+                    preload="metadata"
+                    src={video.url}
+                    aria-label={`Reproducir ${video.title}`}
+                    onMouseEnter={(event) => {
+                      const preview = event.currentTarget;
+                      preview.muted = true;
+                      void preview.play().catch(() => undefined);
+                    }}
+                    onMouseLeave={(event) => {
+                      const preview = event.currentTarget;
+                      preview.pause();
+                      preview.currentTime = 0;
+                    }}
+                  />
                   <h3>{video.title}</h3>
                 </article>
               </li>
