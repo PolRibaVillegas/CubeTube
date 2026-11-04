@@ -2,11 +2,13 @@ package com.tecnocampus.LS2.protube_back.services;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.tecnocampus.LS2.protube_back.domain.Channel;
 import com.tecnocampus.LS2.protube_back.domain.User;
 import com.tecnocampus.LS2.protube_back.persistance.UserRepository;
 import com.tecnocampus.LS2.protube_back.services.outputDTO.VideosInformation;
 import com.tecnocampus.LS2.protube_back.services.outputDTO.VideoCreatorInformation;
+import com.tecnocampus.LS2.protube_back.services.inputDTO.VideoCommand;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -66,6 +68,81 @@ public class VideoService {
         }
     }
 
+    public VideosInformation createVideo(VideoCommand command) {
+        if (command == null || command.title() == null || command.title().isBlank()
+                || command.url() == null || command.url().isBlank()
+                || command.duration() < 0) {
+            throw new IllegalArgumentException("Video title, URL and a non-negative duration are required");
+        }
+        if (!Files.isDirectory(storeDirectory)) {
+            throw new IllegalStateException(
+                    "Video store directory does not exist or is not a directory: " + storeDirectory
+            );
+        }
+
+        String id = nextVideoId();
+        Path metadataFile = storeDirectory.resolve(id + ".json");
+        ObjectNode metadata = objectMapper.createObjectNode();
+        metadata.put("id", id);
+        metadata.put("title", command.title());
+        metadata.put("duration", command.duration());
+        metadata.put("url", command.url());
+        metadata.put("author", command.author() == null ? "" : command.author());
+        ObjectNode meta = metadata.putObject("meta");
+        meta.put("description", command.description() == null ? "" : command.description());
+        meta.put("view_count", 0);
+        meta.put("like_count", 0);
+
+        try {
+            objectMapper.writeValue(metadataFile.toFile(), metadata);
+            addVideoToAuthor(command.author(), id);
+        } catch (IOException exception) {
+            throw new IllegalStateException("Unable to save video metadata", exception);
+        }
+
+        return new VideosInformation(
+                id,
+                command.title(),
+                command.description() == null ? "" : command.description(),
+                command.url(),
+                command.duration(),
+                0,
+                0
+        );
+    }
+
+    private String nextVideoId() {
+        int nextId = getVideos().stream()
+                .map(VideosInformation::video_id)
+                .mapToInt(this::parseVideoId)
+                .max()
+                .orElse(-1) + 1;
+        return String.valueOf(nextId);
+    }
+
+    private int parseVideoId(String id) {
+        try {
+            return Integer.parseInt(id);
+        } catch (NumberFormatException exception) {
+            return -1;
+        }
+    }
+
+    private void addVideoToAuthor(String author, String videoId) {
+        if (userRepository == null || author == null || author.isBlank()) {
+            return;
+        }
+        try {
+            User user = userRepository.findById(Integer.parseInt(author)).orElse(null);
+            if (user != null && user.getChannel() != null) {
+                user.AddNewVideo(Integer.parseInt(videoId));
+                userRepository.save(user);
+            }
+        } catch (NumberFormatException exception) {
+            LOG.warn("Video author is not a numeric user id: {}", author);
+        }
+    }
+
     private VideosInformation readVideoMetadata(Path metadataFile) {
         try {
             JsonNode metadata = objectMapper.readTree(metadataFile.toFile());
@@ -76,7 +153,7 @@ public class VideoService {
                     id,
                     requiredText(metadata, "title", metadataFile),
                     meta.path("description").asText(""),
-                    "/media/" + id + ".mp4",
+                    metadata.path("url").asText("/media/" + id + ".mp4"),
                     metadata.path("duration").asDouble(0),
                     meta.path("view_count").asInt(0),
                     meta.path("like_count").asInt(0)

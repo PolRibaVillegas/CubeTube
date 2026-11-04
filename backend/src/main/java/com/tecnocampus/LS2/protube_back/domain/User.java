@@ -17,7 +17,7 @@ public class User {
     @Getter
     private int user_id;
     @Getter
-    @OneToOne
+    @OneToOne(cascade = CascadeType.ALL, optional = false)
     @JoinColumn(name = "channel_channel_id")
     private Channel channel;
     @Getter

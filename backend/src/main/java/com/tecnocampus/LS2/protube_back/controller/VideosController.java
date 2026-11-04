@@ -1,6 +1,7 @@
 package com.tecnocampus.LS2.protube_back.controller;
 
 import com.tecnocampus.LS2.protube_back.services.VideoService;
+import com.tecnocampus.LS2.protube_back.services.inputDTO.VideoCommand;
 import com.tecnocampus.LS2.protube_back.services.outputDTO.VideosInformation;
 import com.tecnocampus.LS2.protube_back.services.outputDTO.VideoCreatorInformation;
 import org.springframework.http.HttpStatus;
@@ -22,6 +23,11 @@ public class VideosController {
     @GetMapping("")
     public ResponseEntity<List<VideosInformation>> getVideos() {
         return ResponseEntity.ok().body(videoService.getVideos());
+    }
+
+    @PostMapping("")
+    public ResponseEntity<VideosInformation> createVideo(@RequestBody VideoCommand videoCommand) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(videoService.createVideo(videoCommand));
     }
 
     // 1. As a registered user, I want to view the statistics of one of my published videos

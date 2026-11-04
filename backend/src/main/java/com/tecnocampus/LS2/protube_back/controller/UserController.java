@@ -4,6 +4,7 @@ import com.tecnocampus.LS2.protube_back.services.UserService;
 import com.tecnocampus.LS2.protube_back.services.inputDTO.UserCommand;
 import com.tecnocampus.LS2.protube_back.services.outputDTO.UserInformation;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -31,9 +32,9 @@ public class UserController {
     }
     // 2. As a user, I want to log in to my current session
     @PostMapping("/login")
-    @ResponseStatus(HttpStatus.OK)
-    public UserInformation LoginUser(@RequestParam String email,@RequestParam String password) {
-        return userService.LoginUser(email, password);
+    public ResponseEntity<UserInformation> LoginUser(@RequestParam String email, @RequestParam String password) {
+        UserInformation user = userService.LoginUser(email, password);
+        return user == null ? ResponseEntity.status(HttpStatus.UNAUTHORIZED).build() : ResponseEntity.ok(user);
     }
 
     // 3. As a registerer user I want to close my actual session

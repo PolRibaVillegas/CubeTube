@@ -6,7 +6,7 @@ import com.tecnocampus.LS2.protube_back.services.outputDTO.UserInformation;
 
 public class UserMapper {
     public static User inputToDomain(UserCommand userCommand) {
-        return new User(userCommand.username(), userCommand.email(), userCommand.password());
+        return new User(userCommand.username(), userCommand.password(), userCommand.email());
     }
 
     public static UserInformation outputToInformation(User user) {

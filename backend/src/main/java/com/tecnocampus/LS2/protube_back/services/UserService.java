@@ -6,7 +6,7 @@ import com.tecnocampus.LS2.protube_back.services.inputDTO.UserCommand;
 import com.tecnocampus.LS2.protube_back.services.mapper.UserMapper;
 import com.tecnocampus.LS2.protube_back.services.outputDTO.UserInformation;
 import org.springframework.stereotype.Service;
-import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class UserService {
@@ -23,12 +23,25 @@ public class UserService {
 
     // Business logic methods for user operations
 
+    @Transactional
     public UserInformation RegisterUser(UserCommand userCommand) {
-        User new_user = UserMapper.inputToDomain(userCommand);
+        if (userCommand == null
+                || userCommand.username() == null || userCommand.username().isBlank()
+                || userCommand.email() == null || userCommand.email().isBlank()
+                || userCommand.password() == null || userCommand.password().isBlank()) {
+            throw new IllegalArgumentException("Username, email and password are required");
+        }
+        if (userRepository.existsByEmailIgnoreCase(userCommand.email())) {
+            throw new IllegalArgumentException("Email is already registered");
+        }
+        if (userRepository.existsByUsernameIgnoreCase(userCommand.username())) {
+            throw new IllegalArgumentException("Username is already registered");
+        }
 
-        new_user = userRepository.save(new_user);
+        User newUser = UserMapper.inputToDomain(userCommand);
+        User savedUser = userRepository.save(newUser);
 
-        return UserMapper.outputToInformation(new_user);
+        return UserMapper.outputToInformation(savedUser);
     }
 
     public UserInformation getUser(int userId) {
@@ -38,9 +51,8 @@ public class UserService {
     }
 
     public UserInformation LoginUser(String email, String password) {
-        // TODO, preguntar al profesor como se implementa el login
-
-        return null;
+        User user = userRepository.findByEmailAndPassword(email, password);
+        return user == null ? null : UserMapper.outputToInformation(user);
     }
 
     public UserInformation LogoutUser(int user_id) {

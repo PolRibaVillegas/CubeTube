@@ -6,4 +6,5 @@ export interface Video {
   duration: number;
   views: number;
   likes: number;
+  author?: string;
 }
