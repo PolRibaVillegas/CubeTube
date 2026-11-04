@@ -2,9 +2,14 @@ package com.tecnocampus.LS2.protube_back.services;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.tecnocampus.LS2.protube_back.domain.Channel;
+import com.tecnocampus.LS2.protube_back.domain.User;
+import com.tecnocampus.LS2.protube_back.persistance.UserRepository;
 import com.tecnocampus.LS2.protube_back.services.outputDTO.VideosInformation;
+import com.tecnocampus.LS2.protube_back.services.outputDTO.VideoCreatorInformation;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -21,13 +26,21 @@ public class VideoService {
 
     private final Path storeDirectory;
     private final ObjectMapper objectMapper;
+    private final UserRepository userRepository;
 
+    @Autowired
     public VideoService(
             @Value("${pro_tube.store.dir}") String storeDirectory,
-            ObjectMapper objectMapper
+            ObjectMapper objectMapper,
+            UserRepository userRepository
     ) {
         this.storeDirectory = Path.of(storeDirectory);
         this.objectMapper = objectMapper;
+        this.userRepository = userRepository;
+    }
+
+    public VideoService(String storeDirectory, ObjectMapper objectMapper) {
+        this(storeDirectory, objectMapper, null);
     }
 
     public List<VideosInformation> getVideos() {
@@ -89,6 +102,29 @@ public class VideoService {
 
     public VideosInformation getVideoStatistics(int user_id, int video_id) {
         return null;
+    }
+
+    public VideoCreatorInformation getVideoCreator(String videoId) {
+        if (userRepository == null) {
+            return null;
+        }
+        return userRepository.findAll().stream()
+                .filter(user -> user.getChannel() != null)
+                .filter(user -> user.getChannel().getVideos().stream()
+                        .map(String::valueOf)
+                        .anyMatch(videoId::equals))
+                .findFirst()
+                .map(this::toCreatorInformation)
+                .orElse(null);
+    }
+
+    private VideoCreatorInformation toCreatorInformation(User user) {
+        Channel channel = user.getChannel();
+        return new VideoCreatorInformation(
+                String.valueOf(user.getUser_id()),
+                String.valueOf(channel.getChannel_id()),
+                user.getUsername()
+        );
     }
 
     public List<VideosInformation> searchVideos(String query) {

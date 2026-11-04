@@ -17,6 +17,12 @@ public class ChannelController {
         this.channelService=channelService;
     }
 
+    @GetMapping("/{channel_id}")
+    @ResponseStatus(HttpStatus.OK)
+    public ChannelInformation getChannel(@PathVariable int channel_id) {
+        return channelService.getChannel(channel_id);
+    }
+
     //1. As a user, I wanna be able to change the name of my channel
     @PutMapping("/change_name")
     @ResponseStatus(HttpStatus.OK)

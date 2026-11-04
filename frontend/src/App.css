@@ -24,6 +24,38 @@
   width: min(100%, 1100px);
 }
 
+.App-header > .video-detail {
+  width: min(100%, 1100px);
+  text-align: left;
+}
+
+.App-header > .channel-page {
+  width: min(100%, 1100px);
+  text-align: left;
+}
+
+.channel-header {
+  padding: 1.5rem;
+  border-radius: 0.5rem;
+  background: #3a3f4b;
+}
+
+.channel-header h1 {
+  margin: 0;
+}
+
+.channel-name {
+  margin: 0.5rem 0 1rem;
+  color: #c9ced8;
+}
+
+.channel-stats {
+  display: flex;
+  gap: 1.5rem;
+  margin-bottom: 1rem;
+  font-weight: 600;
+}
+
 .App-header section > label {
   display: block;
   margin-bottom: 0.5rem;
@@ -57,12 +89,123 @@
   background: #3a3f4b;
 }
 
+.video-card-button {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  text-align: left;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+}
+
 .video-card video {
   display: block;
   width: 100%;
   margin-bottom: 1rem;
   border-radius: 0.25rem;
   background: #000;
+}
+
+.video-player {
+  display: block;
+  width: 100%;
+  max-height: 70vh;
+  border-radius: 0.5rem;
+  background: #000;
+}
+
+.back-button,
+.player-controls button,
+.video-actions button {
+  padding: 0.6rem 0.9rem;
+  border: 0;
+  border-radius: 0.35rem;
+  color: #fff;
+  background: #d92323;
+  cursor: pointer;
+  font: inherit;
+}
+
+.back-button {
+  margin-bottom: 1rem;
+}
+
+.player-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding: 1rem 0;
+}
+
+.player-controls input[type='range'] {
+  accent-color: #d92323;
+}
+
+.player-controls #progress-control {
+  flex: 1 1 250px;
+}
+
+.video-information,
+.comments-section {
+  padding: 1.25rem 0;
+  border-top: 1px solid #697386;
+}
+
+.video-information h1 {
+  margin-top: 0;
+}
+
+.video-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.channel-information {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.channel-information span {
+  color: #c9ced8;
+}
+
+.channel-link {
+  padding: 0;
+  border: 0;
+  color: #61dafb;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+}
+
+.comments-list,
+.comment-replies {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.comment {
+  margin-top: 1rem;
+  padding: 1rem;
+  border-radius: 0.35rem;
+  background: #3a3f4b;
+}
+
+.comment p {
+  margin: 0.4rem 0;
+}
+
+.comment-replies {
+  margin-left: 2rem;
 }
 
 .video-card h3 {

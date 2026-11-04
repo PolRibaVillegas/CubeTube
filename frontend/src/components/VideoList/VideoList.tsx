@@ -6,9 +6,15 @@ type Props = {
   videos?: Video[];
   isLoading?: boolean;
   error?: string | null;
+  onVideoSelect?: (video: Video) => void;
 };
 
-export function VideoList({ videos: videosFromProps, isLoading: isLoadingFromProps, error: errorFromProps }: Props) {
+export function VideoList({
+  videos: videosFromProps,
+  isLoading: isLoadingFromProps,
+  error: errorFromProps,
+  onVideoSelect,
+}: Props) {
   const store = useVideoStore();
   const videos = videosFromProps ?? store.videos;
   const isLoading = isLoadingFromProps ?? store.isLoading;
@@ -46,8 +52,15 @@ export function VideoList({ videos: videosFromProps, isLoading: isLoadingFromPro
           {visibleVideos.map((video) => (
             <li key={video.id}>
               <article className="video-card">
-                <video controls preload="metadata" src={video.url} aria-label={`Reproducir ${video.title}`} />
-                <h3>{video.title}</h3>
+                <button
+                  type="button"
+                  className="video-card-button"
+                  onClick={() => onVideoSelect?.(video)}
+                  aria-label={`Ver ${video.title}`}
+                >
+                  <video preload="metadata" src={video.url} aria-label={`Reproducir ${video.title}`} />
+                  <h3>{video.title}</h3>
+                </button>
               </article>
             </li>
           ))}

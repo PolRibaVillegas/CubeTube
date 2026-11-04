@@ -28,7 +28,7 @@ public class AppStartupRunner implements ApplicationRunner {
 
     public AppStartupRunner(Environment env) {
         this.env = env;
-        final var rootDir = env.getProperty("pro_tube.store.dir");
+        final String rootDir = env.getRequiredProperty("pro_tube.store.dir");
         this.rootPath = Paths.get(rootDir);
         loadInitialData = env.getProperty("pro_tube.load_initial_data", Boolean.class);
 

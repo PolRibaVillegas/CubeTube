@@ -17,6 +17,12 @@ public class UserController {
         this.userService = userService;
     }
 
+    @GetMapping("/{user_id}")
+    @ResponseStatus(HttpStatus.OK)
+    public UserInformation GetUser(@PathVariable int user_id) {
+        return userService.getUser(user_id);
+    }
+
     // 1. As a user, I wanna be able to register in the application
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
@@ -56,4 +62,3 @@ public class UserController {
         return userService.DeleteAccount(user_id);
         }
     }
-

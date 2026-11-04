@@ -23,6 +23,12 @@ public class ChannelService {
         this.userRepository = userRepository;
     }
 
+    public ChannelInformation getChannel(int channelId) {
+        return channelRepository.findById(channelId)
+                .map(ChannelMapper::outputToInformation)
+                .orElse(null);
+    }
+
     public ChannelInformation change_name(int channel_id, String new_name) {
         Channel channel_to_change = channelRepository.findById(channel_id).orElse(null);
 
@@ -97,7 +103,7 @@ public class ChannelService {
 
         if  (channel == null || user == null)
             return null; // TODO Throw NotFoundException
-        if (channel.getSubscribers().contains(user_id))
+        if (user.getChannel().getChannel_id() == channelId)
             channel.getVideos().add(video.getVideo_id());
         channelRepository.save(channel);
 
