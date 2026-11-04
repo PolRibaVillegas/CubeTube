@@ -1,0 +1,87 @@
+import { useSyncExternalStore } from 'react';
+import { getEnv } from '../utils/Env';
+import type { Video } from '../types/video';
+
+export type BackendVideo = Omit<Video, 'id'> & {
+  id?: string | number;
+  video_id?: string | number;
+};
+
+type VideoStoreState = {
+  videos: Video[];
+  isLoading: boolean;
+  error: string | null;
+};
+
+const state: VideoStoreState = { videos: [], isLoading: true, error: null };
+const listeners = new Set<() => void>();
+let loadStarted = false;
+
+function emit() {
+  listeners.forEach((listener) => listener());
+}
+
+export function normalizeVideo(video: BackendVideo): Video {
+  const mediaBaseUrl = getEnv().MEDIA_BASE_URL;
+  const url = video.url.startsWith('/media/') ? `${mediaBaseUrl}/${video.url.slice('/media/'.length)}` : video.url;
+
+  return {
+    id: String(video.id ?? video.video_id),
+    title: video.title,
+    description: video.description,
+    url,
+    duration: video.duration,
+    views: video.views ?? 0,
+    likes: video.likes ?? 0,
+  };
+}
+
+async function loadVideos() {
+  try {
+    const response = await fetch(`${getEnv().API_BASE_URL}/videos`);
+    if (!response.ok) throw new Error('No se han podido cargar los videos.');
+    const data: BackendVideo[] = await response.json();
+    state.videos = data.map(normalizeVideo);
+    state.error = null;
+  } catch (loadError: unknown) {
+    state.error = loadError instanceof Error ? loadError.message : 'No se han podido cargar los videos.';
+  } finally {
+    state.isLoading = false;
+    emit();
+  }
+}
+
+function ensureLoaded() {
+  if (!loadStarted) {
+    loadStarted = true;
+    void loadVideos();
+  }
+}
+
+const subscribe = (listener: () => void) => {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+};
+
+const getSnapshot = () => state;
+
+export function useVideoStore() {
+  ensureLoaded();
+  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+}
+
+export async function createVideo(video: NewVideo): Promise<Video> {
+  const response = await fetch(`${getEnv().API_BASE_URL}/videos`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(video),
+  });
+  if (!response.ok) throw new Error('No se ha podido subir el vídeo.');
+  const created: BackendVideo = await response.json();
+  const normalized = normalizeVideo(created);
+  state.videos = [normalized, ...state.videos.filter((item) => item.id !== normalized.id)];
+  emit();
+  return normalized;
+}
+
+export type NewVideo = Omit<Video, 'id' | 'views' | 'likes'> & { author: string };
