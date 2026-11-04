@@ -9,8 +9,8 @@ type Props = {
   onVideoSelect?: (video: Video) => void;
 };
 
-const INITIAL_VIDEO_COUNT = 6;
-const ADDITIONAL_VIDEO_COUNT = 18;
+const INITIAL_VIDEO_COUNT = 8;
+const ADDITIONAL_VIDEO_COUNT = 16;
 
 export function VideoList({
   videos: videosFromProps,

@@ -2,19 +2,19 @@
   color: #ffffff;
   background: #000000;
   font-family:
-    Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+          Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   --matte-black: #000000;
-  --surface: #282c34;
-  --surface-raised: #3a3f4b;
-  --surface-hover: #454b59;
-  --electric-blue: #9aa0aa;
-  --electric-blue-bright: #d3d6dc;
-  --yellow: #ffffff;
-  --yellow-soft: #ffffff;
-  --text-muted: #d3d6dc;
-  --border: #697386;
+  --surface: #1e1e1e; /* Ligeramente más oscuro para contrastar con negro puro */
+  --surface-raised: #2a2a2a;
+  --surface-hover: #333333;
+  --electric-blue: #6897bb;
+  --electric-blue-bright: #a9c7e8;
+  --yellow: #ffc66d;
+  --yellow-soft: #ffd580;
+  --text-muted: #aeb5c0; /* Cambiado a un gris claro para que sea legible en fondo negro */
+  --border: #606366;
   --shadow: 0 18px 45px rgba(0, 0, 0, 0.28);
 }
 
@@ -22,11 +22,13 @@
   box-sizing: border-box;
 }
 
+html,
 body {
   min-width: 320px;
   min-height: 100vh;
   margin: 0;
   background: var(--matte-black);
+  color: #ffffff; /* Asegura que el texto general sea blanco */
 }
 
 button,
@@ -42,6 +44,7 @@ input:focus-visible {
 
 .App {
   min-height: 100vh;
+  background: var(--matte-black);
 }
 
 .App-header {
@@ -51,7 +54,7 @@ input:focus-visible {
   align-items: center;
   gap: 1.75rem;
   padding: 1.5rem clamp(1rem, 4vw, 4rem) 4rem;
-  color: #ffffff;
+  color: #ffffff; /* Cambiado a blanco para visibilidad */
 }
 
 .App-logo {
@@ -81,7 +84,7 @@ h3 {
 
 h1,
 h2 {
-  color: #ffffff;
+  color: var(--yellow);
 }
 
 h2 {
@@ -89,7 +92,7 @@ h2 {
 }
 
 p {
-  color: #ffffff;
+  color: var(--text-muted);
   line-height: 1.6;
 }
 
@@ -110,12 +113,12 @@ p {
 
 .channel-header h1 {
   margin: 0;
-  color: #ffffff;
+  color: var(--yellow);
 }
 
 .channel-name {
   margin: 0.5rem 0 1rem;
-  color: #ffffff;
+  color: var(--text-muted);
   font-weight: 600;
 }
 
@@ -123,13 +126,13 @@ p {
   display: flex;
   gap: 1.5rem;
   margin-bottom: 1rem;
-  color: #ffffff;
+  color: var(--text-muted);
   font-weight: 700;
   flex-wrap: wrap;
 }
 
 .channel-stats span::first-letter {
-  color: #ffffff;
+  color: var(--yellow);
 }
 
 .App-header section > label {
@@ -170,9 +173,9 @@ p {
   padding: 0.85rem;
   border-radius: 0.7rem;
   transition:
-    transform 160ms ease,
-    border-color 160ms ease,
-    background 160ms ease;
+          transform 160ms ease,
+          border-color 160ms ease,
+          background 160ms ease;
 }
 
 .video-card:hover {
@@ -203,7 +206,7 @@ p {
 
 .video-card h3 {
   margin: 0.25rem 0 0.35rem;
-  color: #ffffff;
+  color: var(--yellow);
   font-size: 1rem;
   line-height: 1.35;
 }
@@ -231,8 +234,8 @@ p {
   cursor: pointer;
   font-weight: 750;
   transition:
-    background 160ms ease,
-    transform 160ms ease;
+          background 160ms ease,
+          transform 160ms ease;
 }
 
 .back-button:hover,
@@ -256,7 +259,7 @@ p {
 }
 
 .player-controls label {
-  color: #ffffff;
+  color: var(--text-muted);
   font-size: 0.85rem;
 }
 
@@ -276,7 +279,7 @@ p {
 
 .video-information h1 {
   margin-top: 0;
-  color: #ffffff;
+  color: var(--yellow);
 }
 
 .video-actions {
@@ -295,13 +298,13 @@ p {
 }
 
 .channel-information span {
-  color: #ffffff;
+  color: var(--text-muted);
 }
 
 .channel-link {
   padding: 0;
   border: 0;
-  color: #ffffff;
+  color: var(--electric-blue-bright);
   background: transparent;
   cursor: pointer;
   font: inherit;
@@ -326,7 +329,7 @@ p {
 }
 
 .comment strong {
-  color: #ffffff;
+  color: var(--yellow);
 }
 
 .comment p {
@@ -334,7 +337,7 @@ p {
 }
 
 .comment span {
-  color: #ffffff;
+  color: var(--text-muted);
   font-size: 0.85rem;
 }
 
