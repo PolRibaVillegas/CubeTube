@@ -29,6 +29,8 @@ public class User {
     @Getter
     @Setter
     private String email;
+    @Getter
+    private boolean importedUser;
 
     // Static atribute to keep track of the next user id to be assigned
     private static int nextUserId = 0;
@@ -40,6 +42,7 @@ public class User {
         this.username = "Lorem ipsum";
         this.password = "Lorem ipsum";
         this.email = "Lorem ipsum";
+        this.importedUser = false;
 
         String channelName = username + "'s channel";
         channel = new Channel(channelName);
@@ -50,6 +53,18 @@ public class User {
         this.username = username;
         this.password = password;
         this.email = enmail;
+        this.importedUser = false;
+
+        String channelName = username + "'s channel";
+        channel = new Channel(channelName);
+    }
+
+    public User(String username, boolean importedUser) {
+        this.user_id = nextUserId++;
+        this.username = username;
+        this.password = null;
+        this.email = null;
+        this.importedUser = importedUser;
 
         String channelName = username + "'s channel";
         channel = new Channel(channelName);
