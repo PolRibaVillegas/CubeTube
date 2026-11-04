@@ -222,7 +222,6 @@ p {
 }
 
 .back-button,
-.player-controls button,
 .video-actions button,
 .video-detail > .video-actions button,
 .channel-page > section > button {
@@ -239,7 +238,6 @@ p {
 }
 
 .back-button:hover,
-.player-controls button:hover,
 .video-actions button:hover,
 .channel-page > section > button:hover {
   background: var(--electric-blue-bright);
@@ -248,27 +246,6 @@ p {
 
 .back-button {
   margin-bottom: 1rem;
-}
-
-.player-controls {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-  padding: 1rem 0;
-}
-
-.player-controls label {
-  color: var(--text-muted);
-  font-size: 0.85rem;
-}
-
-.player-controls input[type='range'] {
-  accent-color: var(--electric-blue-bright);
-}
-
-.player-controls #progress-control {
-  flex: 1 1 250px;
 }
 
 .video-information,
@@ -315,6 +292,20 @@ p {
   color: var(--yellow-soft);
 }
 
+.like-button {
+  display: inline-flex;
+  min-width: 4.5rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+}
+
+.like-button span:first-child {
+  color: #ffffff;
+  font-size: 1.3rem;
+  line-height: 1;
+}
+
 .comments-list,
 .comment-replies {
   margin: 0;
@@ -330,6 +321,11 @@ p {
 
 .comment strong {
   color: var(--yellow);
+}
+
+.comment time {
+  color: var(--text-muted);
+  font-size: 0.8rem;
 }
 
 .comment p {

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { getEnv } from '../../utils/Env';
 import type { Comment } from '../../types/comment';
 import type { Video } from '../../types/video';
@@ -11,9 +11,14 @@ type Props = {
 
 function CommentItem({ comment, comments }: { comment: Comment; comments: Comment[] }) {
   const replies = comments.filter((reply) => reply.father_comment_id === comment.comment_id);
+  const timestamp = comment.timestamp;
+  const commentDate = timestamp && timestamp > 0 ? new Date(timestamp * 1000).toLocaleDateString() : null;
   return (
     <li className={replies.length > 0 ? 'comment comment-with-replies' : 'comment'}>
-      <strong>Usuario {comment.user_id}</strong>
+      <strong>{comment.author ?? `Usuario ${comment.user_id}`}</strong>
+      {commentDate && (
+        <time dateTime={new Date(timestamp * 1000).toISOString()}> · {commentDate}</time>
+      )}
       <p>{comment.textt}</p>
       <span>{comment.likes} likes</span>
       {replies.length > 0 && (
@@ -28,11 +33,6 @@ function CommentItem({ comment, comments }: { comment: Comment; comments: Commen
 }
 
 export function VideoDetail({ video, onBack }: Props) {
-  const playerRef = useRef<HTMLVideoElement>(null);
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [isMuted, setIsMuted] = useState(false);
-  const [volume, setVolume] = useState(1);
-  const [progress, setProgress] = useState(0);
   const [liked, setLiked] = useState(false);
   const [subscribed, setSubscribed] = useState(false);
   const [comments, setComments] = useState<Comment[]>([]);
@@ -85,86 +85,17 @@ export function VideoDetail({ video, onBack }: Props) {
     [comments],
   );
 
-  const togglePlay = () => {
-    const player = playerRef.current;
-    if (!player) return;
-    if (player.paused) {
-      void player.play();
-      setIsPlaying(true);
-    } else {
-      player.pause();
-      setIsPlaying(false);
-    }
-  };
-
-  const changeVolume = (nextVolume: number) => {
-    const player = playerRef.current;
-    setVolume(nextVolume);
-    setIsMuted(nextVolume === 0);
-    if (player) {
-      player.volume = nextVolume;
-      player.muted = nextVolume === 0;
-    }
-  };
-
-  const changeProgress = (nextProgress: number) => {
-    const player = playerRef.current;
-    setProgress(nextProgress);
-    if (player && player.duration) player.currentTime = (nextProgress / 100) * player.duration;
-  };
-
   return (
     <main className="video-detail">
       <button type="button" className="back-button" onClick={onBack}>
         ← Volver a vídeos
       </button>
       <video
-        ref={playerRef}
         className="video-player"
         src={video.url}
-        onTimeUpdate={(event) => {
-          const player = event.currentTarget;
-          setProgress(player.duration ? (player.currentTime / player.duration) * 100 : 0);
-        }}
-        onEnded={() => setIsPlaying(false)}
+        controls
         aria-label={video.title}
       />
-      <div className="player-controls" aria-label="Controles del reproductor">
-        <button type="button" onClick={togglePlay} aria-label={isPlaying ? 'Pausar vídeo' : 'Reproducir vídeo'}>
-          {isPlaying ? 'Pausar' : 'Reproducir'}
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            const nextMuted = !isMuted;
-            setIsMuted(nextMuted);
-            if (playerRef.current) playerRef.current.muted = nextMuted;
-          }}
-          aria-label={isMuted ? 'Activar sonido' : 'Silenciar vídeo'}
-        >
-          {isMuted ? 'Activar sonido' : 'Silenciar'}
-        </button>
-        <label htmlFor="volume-control">Volumen</label>
-        <input
-          id="volume-control"
-          type="range"
-          min="0"
-          max="1"
-          step="0.05"
-          value={isMuted ? 0 : volume}
-          onChange={(event) => changeVolume(Number(event.target.value))}
-        />
-        <label htmlFor="progress-control">Línea de tiempo</label>
-        <input
-          id="progress-control"
-          type="range"
-          min="0"
-          max="100"
-          step="0.1"
-          value={progress}
-          onChange={(event) => changeProgress(Number(event.target.value))}
-        />
-      </div>
 
       <section className="video-information" aria-labelledby="video-detail-title">
         <h1 id="video-detail-title">{video.title}</h1>
@@ -190,8 +121,15 @@ export function VideoDetail({ video, onBack }: Props) {
               {subscribed ? 'Suscrito' : 'Suscribirse'}
             </button>
           </div>
-          <button type="button" onClick={() => setLiked((current) => !current)} aria-pressed={liked}>
-            {liked ? 'Quitar like' : 'Me gusta'} · {video.likes + (liked ? 1 : 0)}
+          <button
+            type="button"
+            className="like-button"
+            onClick={() => setLiked((current) => !current)}
+            aria-label={liked ? 'Quitar like' : 'Me gusta'}
+            aria-pressed={liked}
+          >
+            <span aria-hidden="true">{liked ? '♥' : '♡'}</span>
+            <span>{video.likes + (liked ? 1 : 0)}</span>
           </button>
         </div>
       </section>

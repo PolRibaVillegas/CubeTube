@@ -4,4 +4,6 @@ export interface Comment {
   father_comment_id: number;
   likes: number;
   textt: string;
+  author?: string;
+  timestamp?: number;
 }

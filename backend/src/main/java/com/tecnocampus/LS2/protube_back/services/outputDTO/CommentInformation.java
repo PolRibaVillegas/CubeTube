@@ -5,5 +5,17 @@ public record CommentInformation(
         int user_id,
         int father_comment_id,
         int likes,
-        String textt
-) {}
+        String textt,
+        String author,
+        long timestamp
+) {
+    public CommentInformation(
+            int comment_id,
+            int user_id,
+            int father_comment_id,
+            int likes,
+            String textt
+    ) {
+        this(comment_id, user_id, father_comment_id, likes, textt, "", 0);
+    }
+}

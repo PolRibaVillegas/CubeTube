@@ -16,7 +16,9 @@ public class CommentMapper {
                 comment.getUser_id(),
                 comment.getFather_comment_id(),
                 comment.getLikes(),
-                comment.getText()
+                comment.getText(),
+                "",
+                0
         );
     }
 }

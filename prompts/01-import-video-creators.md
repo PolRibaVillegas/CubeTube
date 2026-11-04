@@ -17,3 +17,8 @@ existente, activar el proceso mediante la configuración de carga inicial y aña
 
 The implementation reuses the existing `Channel.videos` representation because the catalog currently reads video
 metadata from the filesystem rather than persisting `Video` entities.
+
+## Follow-up
+
+The same filesystem metadata is also the source for catalog comments. The comments endpoint reads `meta.comments`
+from the video's JSON file and exposes the original author and timestamp without requiring authentication.
