@@ -9,16 +9,15 @@ type Props = {
   onVideoSelect?: (video: Video) => void;
 };
 
+const INITIAL_VIDEO_COUNT = 6;
+const ADDITIONAL_VIDEO_COUNT = 18;
+
 export function VideoList({
   videos: videosFromProps,
   isLoading: isLoadingFromProps,
   error: errorFromProps,
   onVideoSelect,
 }: Props) {
-const INITIAL_VIDEO_COUNT = 6;
-const ADDITIONAL_VIDEO_COUNT = 18;
-
-export function VideoList({ videos: videosFromProps, isLoading: isLoadingFromProps, error: errorFromProps }: Props) {
   const store = useVideoStore();
   const videos = videosFromProps ?? store.videos;
   const isLoading = isLoadingFromProps ?? store.isLoading;
@@ -26,6 +25,7 @@ export function VideoList({ videos: videosFromProps, isLoading: isLoadingFromPro
   const [searchTerm, setSearchTerm] = useState('');
   const [visibleCount, setVisibleCount] = useState(INITIAL_VIDEO_COUNT);
   const normalizedSearchTerm = searchTerm.trim().toLocaleLowerCase();
+
   const sortedVideos = useMemo(() => [...videos].sort((first, second) => second.views - first.views), [videos]);
   const visibleVideos = useMemo(() => {
     if (normalizedSearchTerm) {
@@ -53,47 +53,36 @@ export function VideoList({ videos: videosFromProps, isLoading: isLoadingFromPro
         <p role="status">No se encontraron videos.</p>
       )}
       {!isLoading && !error && visibleVideos.length > 0 && (
-        <ul className="video-list">
-          {visibleVideos.map((video) => (
-            <li key={video.id}>
-              <article className="video-card">
-                <button
-                  type="button"
-                  className="video-card-button"
-                  onClick={() => onVideoSelect?.(video)}
-                  aria-label={`Ver ${video.title}`}
-                >
-                  <video preload="metadata" src={video.url} aria-label={`Reproducir ${video.title}`} />
-                  <h3>{video.title}</h3>
-                </button>
-              </article>
-            </li>
-          ))}
-        </ul>
         <>
           <ul className="video-list">
             {visibleVideos.map((video) => (
               <li key={video.id}>
                 <article className="video-card">
-                  <video
-                    controls
-                    muted
-                    playsInline
-                    preload="metadata"
-                    src={video.url}
-                    aria-label={`Reproducir ${video.title}`}
-                    onMouseEnter={(event) => {
-                      const preview = event.currentTarget;
-                      preview.muted = true;
-                      void preview.play().catch(() => undefined);
-                    }}
-                    onMouseLeave={(event) => {
-                      const preview = event.currentTarget;
-                      preview.pause();
-                      preview.currentTime = 0;
-                    }}
-                  />
-                  <h3>{video.title}</h3>
+                  <button
+                    type="button"
+                    className="video-card-button"
+                    onClick={() => onVideoSelect?.(video)}
+                    aria-label={`Ver ${video.title}`}
+                  >
+                    <video
+                      muted
+                      playsInline
+                      preload="metadata"
+                      src={video.url}
+                      aria-label={`Reproducir ${video.title}`}
+                      onMouseEnter={(event) => {
+                        const preview = event.currentTarget;
+                        preview.muted = true;
+                        void preview.play().catch(() => undefined);
+                      }}
+                      onMouseLeave={(event) => {
+                        const preview = event.currentTarget;
+                        preview.pause();
+                        preview.currentTime = 0;
+                      }}
+                    />
+                    <h3>{video.title}</h3>
+                  </button>
                 </article>
               </li>
             ))}
