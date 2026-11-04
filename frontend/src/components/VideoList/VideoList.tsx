@@ -15,20 +15,25 @@ export function VideoList({
   error: errorFromProps,
   onVideoSelect,
 }: Props) {
+const INITIAL_VIDEO_COUNT = 6;
+const ADDITIONAL_VIDEO_COUNT = 18;
+
+export function VideoList({ videos: videosFromProps, isLoading: isLoadingFromProps, error: errorFromProps }: Props) {
   const store = useVideoStore();
   const videos = videosFromProps ?? store.videos;
   const isLoading = isLoadingFromProps ?? store.isLoading;
   const error = errorFromProps ?? store.error;
   const [searchTerm, setSearchTerm] = useState('');
+  const [visibleCount, setVisibleCount] = useState(INITIAL_VIDEO_COUNT);
   const normalizedSearchTerm = searchTerm.trim().toLocaleLowerCase();
+  const sortedVideos = useMemo(() => [...videos].sort((first, second) => second.views - first.views), [videos]);
   const visibleVideos = useMemo(() => {
-    const sortedVideos = [...videos].sort((first, second) => second.views - first.views);
-    const matchingVideos = normalizedSearchTerm
-      ? sortedVideos.filter((video) => video.title.toLocaleLowerCase().includes(normalizedSearchTerm))
-      : sortedVideos.slice(0, 6);
+    if (normalizedSearchTerm) {
+      return sortedVideos.filter((video) => video.title.toLocaleLowerCase().includes(normalizedSearchTerm));
+    }
 
-    return matchingVideos;
-  }, [videos, normalizedSearchTerm]);
+    return sortedVideos.slice(0, visibleCount);
+  }, [normalizedSearchTerm, sortedVideos, visibleCount]);
 
   return (
     <section aria-labelledby="video-list-title">
@@ -65,6 +70,40 @@ export function VideoList({
             </li>
           ))}
         </ul>
+        <>
+          <ul className="video-list">
+            {visibleVideos.map((video) => (
+              <li key={video.id}>
+                <article className="video-card">
+                  <video
+                    controls
+                    muted
+                    playsInline
+                    preload="metadata"
+                    src={video.url}
+                    aria-label={`Reproducir ${video.title}`}
+                    onMouseEnter={(event) => {
+                      const preview = event.currentTarget;
+                      preview.muted = true;
+                      void preview.play().catch(() => undefined);
+                    }}
+                    onMouseLeave={(event) => {
+                      const preview = event.currentTarget;
+                      preview.pause();
+                      preview.currentTime = 0;
+                    }}
+                  />
+                  <h3>{video.title}</h3>
+                </article>
+              </li>
+            ))}
+          </ul>
+          {!normalizedSearchTerm && visibleVideos.length < sortedVideos.length && (
+            <button type="button" onClick={() => setVisibleCount((count) => count + ADDITIONAL_VIDEO_COUNT)}>
+              View more
+            </button>
+          )}
+        </>
       )}
     </section>
   );
