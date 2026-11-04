@@ -2,12 +2,12 @@ import { useEffect, useState } from 'react';
 import { getEnv } from '../utils/Env';
 import type { Video } from '../types/video';
 
-type BackendVideo = Omit<Video, 'id'> & {
+export type BackendVideo = Omit<Video, 'id'> & {
   id?: string | number;
   video_id?: string | number;
 };
 
-function normalizeVideo(video: BackendVideo): Video {
+export function normalizeVideo(video: BackendVideo): Video {
   const mediaBaseUrl = getEnv().MEDIA_BASE_URL;
   const url = video.url.startsWith('/media/')
     ? `${mediaBaseUrl}/${video.url.slice('/media/'.length)}`

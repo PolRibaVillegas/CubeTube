@@ -2,6 +2,7 @@ package com.tecnocampus.LS2.protube_back.controller;
 
 import com.tecnocampus.LS2.protube_back.services.VideoService;
 import com.tecnocampus.LS2.protube_back.services.outputDTO.VideosInformation;
+import com.tecnocampus.LS2.protube_back.services.outputDTO.VideoCreatorInformation;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -28,6 +29,12 @@ public class VideosController {
     @ResponseStatus(HttpStatus.OK)
     public VideosInformation getVideoStatistics(@RequestParam int user_id, @PathVariable int video_id) {
         return videoService.getVideoStatistics(user_id, video_id);
+    }
+
+    @GetMapping("/{video_id}/creator")
+    public ResponseEntity<VideoCreatorInformation> getVideoCreator(@PathVariable String video_id) {
+        VideoCreatorInformation creator = videoService.getVideoCreator(video_id);
+        return creator == null ? ResponseEntity.notFound().build() : ResponseEntity.ok(creator);
     }
 
     // 2. As a user, I want to search videos in the search bar by title or keywords

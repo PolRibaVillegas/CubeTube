@@ -1,0 +1,92 @@
+import { useEffect, useState } from 'react';
+import { VideoList } from '../VideoList/VideoList';
+import { useVideoStore } from '../../hooks/useVideoStore';
+import type { Channel, User } from '../../types/channel';
+import type { Video } from '../../types/video';
+import { getEnv } from '../../utils/Env';
+
+type Props = {
+  userId: string;
+  onVideoSelect: (video: Video) => void;
+  onBack: () => void;
+};
+
+export function ChannelPage({ userId, onVideoSelect, onBack }: Props) {
+  const allVideos = useVideoStore();
+  const [user, setUser] = useState<User | null>(null);
+  const [channel, setChannel] = useState<Channel | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const loadChannel = async () => {
+      try {
+        const userResponse = await fetch(`${getEnv().API_BASE_URL}/users/${encodeURIComponent(userId)}`);
+        if (!userResponse.ok) throw new Error('No se ha podido cargar el usuario.');
+        const userData: User = await userResponse.json();
+        const channelResponse = await fetch(
+          `${getEnv().API_BASE_URL}/channels/${encodeURIComponent(userData.channel_id)}`,
+        );
+        if (!channelResponse.ok) throw new Error('No se ha podido cargar el canal.');
+        const channelData: Channel = await channelResponse.json();
+        if (active) {
+          setUser(userData);
+          setChannel(channelData);
+        }
+      } catch (loadError: unknown) {
+        if (active) {
+          setError(loadError instanceof Error ? loadError.message : 'No se ha podido cargar el canal.');
+        }
+      }
+    };
+    void loadChannel();
+    return () => {
+      active = false;
+    };
+  }, [userId]);
+
+  if (error) {
+    return (
+      <main className="channel-page">
+        <button type="button" className="back-button" onClick={onBack}>
+          ← Volver a vídeos
+        </button>
+        <p role="alert">{error}</p>
+      </main>
+    );
+  }
+
+  if (!user || !channel) {
+    return <p role="status">Cargando canal...</p>;
+  }
+
+  const videoIds = new Set((channel.video_ids ?? []).map(String));
+  const channelVideos = allVideos.videos.filter((video) => videoIds.has(video.id));
+  const videosError = allVideos.error;
+
+  return (
+    <main className="channel-page">
+      <button type="button" className="back-button" onClick={onBack}>
+        ← Volver a vídeos
+      </button>
+      <section className="channel-header" aria-labelledby="channel-title">
+        <h1 id="channel-title">{user.username}</h1>
+        <p className="channel-name">{channel.channel_name}</p>
+        <div className="channel-stats">
+          <span>{channel.total_subscribers} suscriptores</span>
+          <span>{channel.total_videos} vídeos</span>
+        </div>
+        {channel.channel_description && <p>{channel.channel_description}</p>}
+      </section>
+      <section aria-labelledby="channel-videos-title">
+        <h2 id="channel-videos-title">Vídeos de {user.username}</h2>
+        <VideoList
+          videos={channelVideos}
+          isLoading={allVideos.isLoading}
+          error={videosError}
+          onVideoSelect={onVideoSelect}
+        />
+      </section>
+    </main>
+  );
+}

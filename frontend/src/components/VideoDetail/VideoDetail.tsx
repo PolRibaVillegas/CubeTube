@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { getEnv } from '../../utils/Env';
 import type { Comment } from '../../types/comment';
 import type { Video } from '../../types/video';
+import type { VideoCreator } from '../../types/videoCreator';
 
 type Props = {
   video: Video;
@@ -36,6 +37,8 @@ export function VideoDetail({ video, onBack }: Props) {
   const [subscribed, setSubscribed] = useState(false);
   const [comments, setComments] = useState<Comment[]>([]);
   const [commentsError, setCommentsError] = useState<string | null>(null);
+  const [creator, setCreator] = useState<VideoCreator | null>(null);
+  const [creatorError, setCreatorError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -52,6 +55,26 @@ export function VideoDetail({ video, onBack }: Props) {
       }
     };
     void loadComments();
+    return () => {
+      active = false;
+    };
+  }, [video.id]);
+
+  useEffect(() => {
+    let active = true;
+    const loadCreator = async () => {
+      try {
+        const response = await fetch(`${getEnv().API_BASE_URL}/videos/${encodeURIComponent(video.id)}/creator`);
+        if (!response.ok) throw new Error('No se ha podido cargar el creador.');
+        const data: VideoCreator = await response.json();
+        if (active) setCreator(data);
+      } catch (error: unknown) {
+        if (active) {
+          setCreatorError(error instanceof Error ? error.message : 'No se ha podido cargar el creador.');
+        }
+      }
+    };
+    void loadCreator();
     return () => {
       active = false;
     };
@@ -149,7 +172,20 @@ export function VideoDetail({ video, onBack }: Props) {
         <div className="video-actions">
           <div className="channel-information">
             <strong>Canal del creador</strong>
-            <span>Información del canal no disponible todavía</span>
+            {creator ? (
+              <button
+                type="button"
+                className="channel-link"
+                onClick={() => {
+                  window.history.pushState({}, '', `/channel/${encodeURIComponent(creator.user_id)}`);
+                  window.dispatchEvent(new PopStateEvent('popstate'));
+                }}
+              >
+                {creator.username}
+              </button>
+            ) : (
+              <span>{creatorError ?? 'Cargando creador...'}</span>
+            )}
             <button type="button" onClick={() => setSubscribed((current) => !current)}>
               {subscribed ? 'Suscrito' : 'Suscribirse'}
             </button>

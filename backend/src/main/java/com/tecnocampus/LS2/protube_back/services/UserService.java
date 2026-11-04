@@ -31,6 +31,12 @@ public class UserService {
         return UserMapper.outputToInformation(new_user);
     }
 
+    public UserInformation getUser(int userId) {
+        return userRepository.findById(userId)
+                .map(UserMapper::outputToInformation)
+                .orElse(null);
+    }
+
     public UserInformation LoginUser(String email, String password) {
         // TODO, preguntar al profesor como se implementa el login
 

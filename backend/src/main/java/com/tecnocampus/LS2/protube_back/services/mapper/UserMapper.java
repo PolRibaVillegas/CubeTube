@@ -12,7 +12,7 @@ public class UserMapper {
     public static UserInformation outputToInformation(User user) {
         return new UserInformation(
                 String.valueOf(user.getUser_id()),
-                String.valueOf(user.getChannel()),
+                String.valueOf(user.getChannel().getChannel_id()),
                 user.getUsername(),
                 user.getPassword(),
                 user.getEmail()
