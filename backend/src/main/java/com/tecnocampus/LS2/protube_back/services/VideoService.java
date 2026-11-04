@@ -9,6 +9,7 @@ import com.tecnocampus.LS2.protube_back.services.outputDTO.VideosInformation;
 import com.tecnocampus.LS2.protube_back.services.outputDTO.VideoCreatorInformation;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -27,6 +28,7 @@ public class VideoService {
     private final ObjectMapper objectMapper;
     private final UserRepository userRepository;
 
+    @Autowired
     public VideoService(
             @Value("${pro_tube.store.dir}") String storeDirectory,
             ObjectMapper objectMapper,
