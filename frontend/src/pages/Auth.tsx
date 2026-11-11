@@ -11,10 +11,12 @@ export function Auth({ onAuthenticated, onBack }: Props) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
+    setIsSubmitting(true);
     const endpoint = isRegistering ? '/users/register' : '/users/login';
     const request = isRegistering
       ? { method: 'POST', body: JSON.stringify({ username, email, password }) }
@@ -29,12 +31,20 @@ export function Auth({ onAuthenticated, onBack }: Props) {
         headers: isRegistering ? { 'Content-Type': 'application/json' } : undefined,
         body: request.body,
       });
-      if (!response.ok) throw new Error('Las credenciales no son válidas.');
+      if (!response.ok) {
+        throw new Error(
+          response.status === 401
+            ? 'El correo o la contraseña no son correctos.'
+            : 'No se ha podido completar la operación. Inténtalo de nuevo.'
+        );
+      }
       const user: AuthResponse = await response.json();
       localStorage.setItem('protube.user', JSON.stringify(user));
       onAuthenticated(user);
     } catch (authError: unknown) {
       setError(authError instanceof Error ? authError.message : 'No se ha podido iniciar sesión.');
+    } finally {
+      setIsSubmitting(false);
     }
   }
 
@@ -44,25 +54,45 @@ export function Auth({ onAuthenticated, onBack }: Props) {
         ← Volver a vídeos
       </button>
       <h1>{isRegistering ? 'Crear cuenta' : 'Iniciar sesión'}</h1>
+      <p>{isRegistering ? 'Crea tu cuenta para publicar vídeos.' : 'Accede a tu canal y a tus vídeos.'}</p>
       <form onSubmit={handleSubmit}>
         {isRegistering && (
           <>
             <label htmlFor="auth-username">Nombre de usuario</label>
-            <input id="auth-username" value={username} onChange={(event) => setUsername(event.target.value)} required />
+            <input
+              id="auth-username"
+              value={username}
+              autoComplete="username"
+              onChange={(event) => setUsername(event.target.value)}
+              required
+            />
           </>
         )}
         <label htmlFor="auth-email">Correo electrónico</label>
-        <input id="auth-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} required />
+        <input
+          id="auth-email"
+          type="email"
+          value={email}
+          autoComplete="email"
+          onChange={(event) => {
+            setEmail(event.target.value);
+            setError(null);
+          }}
+          required
+        />
         <label htmlFor="auth-password">Contraseña</label>
         <input
           id="auth-password"
           type="password"
           value={password}
+          autoComplete={isRegistering ? 'new-password' : 'current-password'}
           onChange={(event) => setPassword(event.target.value)}
           required
         />
         {error && <p role="alert">{error}</p>}
-        <button type="submit">{isRegistering ? 'Registrarse' : 'Iniciar sesión'}</button>
+        <button type="submit" disabled={isSubmitting}>
+          {isSubmitting ? 'Comprobando...' : isRegistering ? 'Registrarse' : 'Iniciar sesión'}
+        </button>
       </form>
       <button type="button" onClick={() => setIsRegistering((value) => !value)}>
         {isRegistering ? 'Ya tengo una cuenta' : 'Crear una cuenta'}

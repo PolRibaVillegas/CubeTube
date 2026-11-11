@@ -25,7 +25,7 @@ public class SessionService {
 
     public SessionInformation LoginUser(String email, String password) {
         // First, I have to see if there is a user with that email and password
-        User user = userRepository.findByEmailAndPassword(email, password);
+        User user = userRepository.findByEmailIgnoreCaseAndPassword(email, password);
 
         if (user == null)
             return null; // User not found, return null or throw an exception

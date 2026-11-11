@@ -51,7 +51,10 @@ public class UserService {
     }
 
     public UserInformation LoginUser(String email, String password) {
-        User user = userRepository.findByEmailAndPassword(email, password);
+        if (email == null || email.isBlank() || password == null || password.isBlank()) {
+            return null;
+        }
+        User user = userRepository.findByEmailIgnoreCaseAndPassword(email.trim(), password);
         return user == null ? null : UserMapper.outputToInformation(user);
     }
 
