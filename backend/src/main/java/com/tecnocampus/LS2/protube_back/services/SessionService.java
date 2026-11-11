@@ -6,6 +6,7 @@ import com.tecnocampus.LS2.protube_back.persistance.SessionRepository;
 import com.tecnocampus.LS2.protube_back.persistance.UserRepository;
 import com.tecnocampus.LS2.protube_back.services.mapper.SessionMapper;
 import com.tecnocampus.LS2.protube_back.services.outputDTO.SessionInformation;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -15,19 +16,23 @@ public class SessionService {
 
     private final SessionRepository sessionRepository;
     private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
 
     // Constructor injection of the SessionRepository dependency
 
-    public SessionService(SessionRepository sessionRepository, UserRepository userRepository) {
+    public SessionService(SessionRepository sessionRepository, UserRepository userRepository, PasswordEncoder passwordEncoder) {
         this.sessionRepository = sessionRepository;
         this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
     }
 
-    public SessionInformation LoginUser(String email, String password) {
-        // First, I have to see if there is a user with that email and password
-        User user = userRepository.findByEmailIgnoreCaseAndPassword(email, password);
+    public SessionInformation LoginUser(String username, String password) {
+        User user = username == null || username.isBlank()
+                ? null
+                : userRepository.findByUsernameIgnoreCase(username.trim());
 
-        if (user == null)
+        if (user == null || password == null || user.getPassword() == null
+                || !passwordEncoder.matches(password, user.getPassword()))
             return null; // User not found, return null or throw an exception
 
         Session session = sessionRepository.findByUserId(user.getUser_id());

@@ -32,11 +32,11 @@ export async function checkAuth() {
   }
 }
 
-export async function login(email: string, password: string): Promise<User> {
+export async function login(username: string, password: string): Promise<User> {
   const user = (await request('/auth/login', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password }),
+    body: JSON.stringify({ username, password }),
   })) as User;
   state.user = user;
   await checkAuth();

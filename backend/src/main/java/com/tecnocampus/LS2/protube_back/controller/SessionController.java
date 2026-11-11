@@ -31,8 +31,8 @@ public class SessionController {
     // As a registered user, with a not active session, I want to log in
     @PostMapping("/login")
     @ResponseStatus(HttpStatus.OK)
-    public SessionInformation Login(@RequestParam String email, @RequestParam String password) {
-        return sessionService.LoginUser(email, password);
+    public SessionInformation Login(@RequestParam String username, @RequestParam String password) {
+        return sessionService.LoginUser(username, password);
     }
 
     // As a registered user, with an active session, I want to log out

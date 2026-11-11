@@ -35,8 +35,8 @@ public class UserController {
     }
     // 2. As a user, I want to log in to my current session
     @PostMapping("/login")
-    public ResponseEntity<UserInformation> LoginUser(@RequestParam String email, @RequestParam String password, HttpSession session) {
-        UserInformation user = userService.LoginUser(email, password);
+    public ResponseEntity<UserInformation> LoginUser(@RequestParam String username, @RequestParam String password, HttpSession session) {
+        UserInformation user = userService.LoginUser(username, password);
         if (user != null) session.setAttribute("userId", Integer.valueOf(user.user_id()));
         return user == null ? ResponseEntity.status(HttpStatus.UNAUTHORIZED).build() : ResponseEntity.ok(user);
     }

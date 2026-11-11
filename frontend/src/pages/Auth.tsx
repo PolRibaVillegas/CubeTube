@@ -18,7 +18,7 @@ export function Auth({ onAuthenticated, onBack }: Props) {
     setIsSubmitting(true);
 
     const endpoint = isRegistering ? '/auth/register' : '/auth/login';
-    const body = isRegistering ? { username, email, password } : { email, password };
+    const body = isRegistering ? { username, email, password } : { username, password };
 
     try {
       const response = await fetch(`${getEnv().API_BASE_URL}${endpoint}`, {
@@ -62,30 +62,33 @@ export function Auth({ onAuthenticated, onBack }: Props) {
       <h1>{isRegistering ? 'Crear cuenta' : 'Iniciar sesión'}</h1>
       <p>{isRegistering ? 'Crea tu cuenta para publicar vídeos.' : 'Accede a tu canal y a tus vídeos.'}</p>
       <form onSubmit={handleSubmit}>
-        {isRegistering && (
-          <>
-            <label htmlFor="auth-username">Nombre de usuario</label>
-            <input
-              id="auth-username"
-              value={username}
-              autoComplete="username"
-              onChange={(event) => setUsername(event.target.value)}
-              required
-            />
-          </>
-        )}
-        <label htmlFor="auth-email">Correo electrónico</label>
+        <label htmlFor="auth-username">Nombre de usuario</label>
         <input
-          id="auth-email"
-          type="email"
-          value={email}
-          autoComplete="email"
+          id="auth-username"
+          value={username}
+          autoComplete="username"
           onChange={(event) => {
-            setEmail(event.target.value);
+            setUsername(event.target.value);
             setError(null);
           }}
           required
         />
+        {isRegistering && (
+          <>
+            <label htmlFor="auth-email">Correo electrónico</label>
+            <input
+              id="auth-email"
+              type="email"
+              value={email}
+              autoComplete="email"
+              onChange={(event) => {
+                setEmail(event.target.value);
+                setError(null);
+              }}
+              required
+            />
+          </>
+        )}
         <label htmlFor="auth-password">Contraseña</label>
         <input
           id="auth-password"

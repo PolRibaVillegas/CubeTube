@@ -18,7 +18,7 @@ public class AuthController {
 
     @PostMapping("/login")
     public ResponseEntity<UserInformation> login(@RequestBody UserCommand command, HttpSession session) {
-        UserInformation user = userService.LoginUser(command.email(), command.password());
+        UserInformation user = userService.LoginUser(command.username(), command.password());
         if (user == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         session.setAttribute("userId", Integer.valueOf(user.user_id()));
         return ResponseEntity.ok(user);

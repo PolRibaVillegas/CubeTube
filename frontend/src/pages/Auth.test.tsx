@@ -17,12 +17,16 @@ describe('Auth', () => {
     const onAuthenticated = jest.fn();
     render(<Auth onAuthenticated={onAuthenticated} onBack={jest.fn()} />);
 
-    fireEvent.change(screen.getByLabelText('Correo electrónico'), { target: { value: 'v@example.com' } });
+    fireEvent.change(screen.getByLabelText('Nombre de usuario'), { target: { value: 'victor' } });
     fireEvent.change(screen.getByLabelText('Contraseña'), { target: { value: 'secret' } });
     fireEvent.click(screen.getByRole('button', { name: 'Iniciar sesión' }));
 
     await waitFor(() => expect(onAuthenticated).toHaveBeenCalledWith(expect.objectContaining({ user_id: '1' })));
     expect(localStorage.getItem('protube.user')).toContain('victor');
+    expect(fetch).toHaveBeenCalledWith(
+      expect.stringContaining('/auth/login'),
+      expect.objectContaining({ body: JSON.stringify({ username: 'victor', password: 'secret' }) })
+    );
   });
 
   it('registers a new account', async () => {
@@ -45,7 +49,7 @@ describe('Auth', () => {
     jest.spyOn(global, 'fetch').mockRejectedValueOnce(new TypeError('Failed to fetch'));
     render(<Auth onAuthenticated={jest.fn()} onBack={jest.fn()} />);
 
-    fireEvent.change(screen.getByLabelText('Correo electrónico'), { target: { value: 'v@example.com' } });
+    fireEvent.change(screen.getByLabelText('Nombre de usuario'), { target: { value: 'victor' } });
     fireEvent.change(screen.getByLabelText('Contraseña'), { target: { value: 'secret' } });
     fireEvent.click(screen.getByRole('button', { name: 'Iniciar sesión' }));
 

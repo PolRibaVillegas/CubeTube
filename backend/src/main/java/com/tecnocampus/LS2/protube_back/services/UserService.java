@@ -5,6 +5,7 @@ import com.tecnocampus.LS2.protube_back.persistance.UserRepository;
 import com.tecnocampus.LS2.protube_back.services.inputDTO.UserCommand;
 import com.tecnocampus.LS2.protube_back.services.mapper.UserMapper;
 import com.tecnocampus.LS2.protube_back.services.outputDTO.UserInformation;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -14,11 +15,13 @@ public class UserService {
     // It's the service layer that interacts with the data access layer (repositories) and provides business logic for user operations.
 
     private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
 
     // Contructor injection of the UserRepository dependency
 
-    public UserService(UserRepository userRepository) {
+    public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
     }
 
     // Business logic methods for user operations
@@ -39,6 +42,7 @@ public class UserService {
         }
 
         User newUser = UserMapper.inputToDomain(userCommand);
+        newUser.setPassword(passwordEncoder.encode(userCommand.password()));
         User savedUser = userRepository.save(newUser);
 
         return UserMapper.outputToInformation(savedUser);
@@ -54,12 +58,15 @@ public class UserService {
         return userRepository.findById(userId).orElse(null);
     }
 
-    public UserInformation LoginUser(String email, String password) {
-        if (email == null || email.isBlank() || password == null || password.isBlank()) {
+    public UserInformation LoginUser(String username, String password) {
+        if (username == null || username.isBlank() || password == null || password.isBlank()) {
             return null;
         }
-        User user = userRepository.findByEmailIgnoreCaseAndPassword(email.trim(), password);
-        return user == null ? null : UserMapper.outputToInformation(user);
+        User user = userRepository.findByUsernameIgnoreCase(username.trim());
+        return user == null || user.getPassword() == null
+                || !passwordEncoder.matches(password, user.getPassword())
+                ? null
+                : UserMapper.outputToInformation(user);
     }
 
     public UserInformation LogoutUser(int user_id) {
@@ -83,7 +90,7 @@ public class UserService {
         User user_to_change = userRepository.findById(user_id).orElse(null);
 
         if (user_to_change != null) {
-            user_to_change.setPassword(new_password);
+            user_to_change.setPassword(passwordEncoder.encode(new_password));
             user_to_change = userRepository.save(user_to_change);
             return UserMapper.outputToInformation(user_to_change);
         }
