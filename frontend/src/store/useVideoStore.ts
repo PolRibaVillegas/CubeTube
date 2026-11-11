@@ -104,6 +104,24 @@ export async function uploadVideo(video: UploadVideo): Promise<Video> {
   return normalized;
 }
 
+export async function uploadVideoToChannel(video: UploadVideo & { channelId: string }): Promise<Video> {
+  const formData = new FormData();
+  formData.append('file', video.file);
+  formData.append('title', video.title);
+  formData.append('description', video.description);
+  formData.append('duration', String(video.duration));
+  const response = await fetch(`${getEnv().API_BASE_URL}/channels/${video.channelId}/videos`, {
+    method: 'POST',
+    credentials: 'include',
+    body: formData,
+  });
+  if (!response.ok) throw new Error('No se ha podido subir el vídeo.');
+  const normalized = normalizeVideo(await response.json());
+  state.videos = [normalized, ...state.videos.filter((item) => item.id !== normalized.id)];
+  emit();
+  return normalized;
+}
+
 export type NewVideo = Omit<Video, 'id' | 'views' | 'likes'> & { author: string };
 export type UploadVideo = {
   file: File;

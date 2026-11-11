@@ -50,6 +50,10 @@ public class UserService {
                 .orElse(null);
     }
 
+    public User getDomainUser(int userId) {
+        return userRepository.findById(userId).orElse(null);
+    }
+
     public UserInformation LoginUser(String email, String password) {
         if (email == null || email.isBlank() || password == null || password.isBlank()) {
             return null;

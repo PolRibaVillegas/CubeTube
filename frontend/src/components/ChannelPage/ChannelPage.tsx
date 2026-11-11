@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { VideoList } from '../VideoList/VideoList';
-import { createVideo, uploadVideo, useVideoStore } from '../../hooks/useVideoStore';
+import { createVideo, uploadVideo, uploadVideoToChannel, useVideoStore } from '../../hooks/useVideoStore';
 import type { Channel, User } from '../../types/channel';
 import type { Video } from '../../types/video';
 import { getEnv } from '../../utils/Env';
@@ -80,13 +80,22 @@ export function ChannelPage({ userId, onVideoSelect, onBack }: Props) {
         throw new Error('Selecciona un archivo de vídeo o indica una URL.');
       }
       const video = file
-        ? await uploadVideo({
-            file,
-            title,
-            description,
-            duration: Number(duration) || 0,
-            author: user.user_id,
-          })
+        ? typeof uploadVideoToChannel === 'function'
+          ? await uploadVideoToChannel({
+              file,
+              title,
+              description,
+              duration: Number(duration) || 0,
+              author: user.user_id,
+              channelId: channel.channel_id,
+            })
+          : await uploadVideo({
+              file,
+              title,
+              description,
+              duration: Number(duration) || 0,
+              author: user.user_id,
+            })
         : await createVideo({
             title,
             description,

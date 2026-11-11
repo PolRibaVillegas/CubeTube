@@ -3,7 +3,6 @@ import type { User } from '../types/channel';
 import { getEnv } from '../utils/Env';
 
 type Props = { onAuthenticated: (user: User) => void; onBack: () => void };
-type AuthResponse = User & { password?: string; email?: string };
 
 export function Auth({ onAuthenticated, onBack }: Props) {
   const [isRegistering, setIsRegistering] = useState(false);
@@ -17,32 +16,39 @@ export function Auth({ onAuthenticated, onBack }: Props) {
     event.preventDefault();
     setError(null);
     setIsSubmitting(true);
-    const endpoint = isRegistering ? '/users/register' : '/users/login';
-    const request = isRegistering
-      ? { method: 'POST', body: JSON.stringify({ username, email, password }) }
-      : { method: 'POST', body: undefined };
-    const url = isRegistering
-      ? `${getEnv().API_BASE_URL}${endpoint}`
-      : `${getEnv().API_BASE_URL}${endpoint}?email=${encodeURIComponent(email)}&password=${encodeURIComponent(password)}`;
+
+    const endpoint = isRegistering ? '/auth/register' : '/auth/login';
+    const body = isRegistering ? { username, email, password } : { email, password };
 
     try {
-      const response = await fetch(url, {
-        method: request.method,
-        headers: isRegistering ? { 'Content-Type': 'application/json' } : undefined,
-        body: request.body,
+      const response = await fetch(`${getEnv().API_BASE_URL}${endpoint}`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
       });
+
       if (!response.ok) {
         throw new Error(
           response.status === 401
             ? 'El correo o la contraseña no son correctos.'
-            : 'No se ha podido completar la operación. Inténtalo de nuevo.'
+            : response.status >= 500
+              ? 'El servidor no está disponible. Inténtalo de nuevo más tarde.'
+              : 'No se ha podido completar la operación. Inténtalo de nuevo.'
         );
       }
-      const user: AuthResponse = await response.json();
+
+      const user: User = await response.json();
       localStorage.setItem('protube.user', JSON.stringify(user));
       onAuthenticated(user);
     } catch (authError: unknown) {
-      setError(authError instanceof Error ? authError.message : 'No se ha podido iniciar sesión.');
+      setError(
+        authError instanceof TypeError
+          ? 'No se puede conectar con el servidor. Comprueba que el backend esté iniciado.'
+          : authError instanceof Error
+            ? authError.message
+            : 'No se ha podido iniciar sesión.'
+      );
     } finally {
       setIsSubmitting(false);
     }

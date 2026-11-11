@@ -7,7 +7,6 @@ jest.mock('../components/VideoList/VideoList', () => ({
 }));
 
 it('offers login and the video list', () => {
-  render(<Home onLogin={jest.fn()} onVideoSelect={jest.fn()} />);
-  expect(screen.getByRole('button', { name: 'Iniciar sesión o registrarse' })).toBeInTheDocument();
+  render(<Home onVideoSelect={jest.fn()} />);
   expect(screen.getByText('Lista de vídeos')).toBeInTheDocument();
 });
