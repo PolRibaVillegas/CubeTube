@@ -9,9 +9,7 @@ export type BackendVideo = Omit<Video, 'id'> & {
 
 export function normalizeVideo(video: BackendVideo): Video {
   const mediaBaseUrl = getEnv().MEDIA_BASE_URL;
-  const url = video.url.startsWith('/media/')
-    ? `${mediaBaseUrl}/${video.url.slice('/media/'.length)}`
-    : video.url;
+  const url = video.url.startsWith('/media/') ? `${mediaBaseUrl}/${video.url.slice('/media/'.length)}` : video.url;
 
   return {
     id: String(video.id ?? video.video_id),

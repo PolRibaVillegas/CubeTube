@@ -25,7 +25,7 @@ export function ChannelPage({ userId, onVideoSelect, onBack }: Props) {
         if (!userResponse.ok) throw new Error('No se ha podido cargar el usuario.');
         const userData: User = await userResponse.json();
         const channelResponse = await fetch(
-          `${getEnv().API_BASE_URL}/channels/${encodeURIComponent(userData.channel_id)}`,
+          `${getEnv().API_BASE_URL}/channels/${encodeURIComponent(userData.channel_id)}`
         );
         if (!channelResponse.ok) throw new Error('No se ha podido cargar el canal.');
         const channelData: Channel = await channelResponse.json();

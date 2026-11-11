@@ -16,9 +16,7 @@ function CommentItem({ comment, comments }: { comment: Comment; comments: Commen
   return (
     <li className={replies.length > 0 ? 'comment comment-with-replies' : 'comment'}>
       <strong>{comment.author ?? `Usuario ${comment.user_id}`}</strong>
-      {commentDate && (
-        <time dateTime={new Date(timestamp * 1000).toISOString()}> · {commentDate}</time>
-      )}
+      {commentDate && <time dateTime={new Date(timestamp * 1000).toISOString()}> · {commentDate}</time>}
       <p>{comment.textt}</p>
       <span>{comment.likes} likes</span>
       {replies.length > 0 && (
@@ -80,22 +78,14 @@ export function VideoDetail({ video, onBack }: Props) {
     };
   }, [video.id]);
 
-  const rootComments = useMemo(
-    () => comments.filter((comment) => comment.father_comment_id === -1),
-    [comments],
-  );
+  const rootComments = useMemo(() => comments.filter((comment) => comment.father_comment_id === -1), [comments]);
 
   return (
     <main className="video-detail">
       <button type="button" className="back-button" onClick={onBack}>
         ← Volver a vídeos
       </button>
-      <video
-        className="video-player"
-        src={video.url}
-        controls
-        aria-label={video.title}
-      />
+      <video className="video-player" src={video.url} controls aria-label={video.title} />
 
       <section className="video-information" aria-labelledby="video-detail-title">
         <h1 id="video-detail-title">{video.title}</h1>
@@ -141,11 +131,7 @@ export function VideoDetail({ video, onBack }: Props) {
         {rootComments.length > 0 && (
           <ul className="comments-list">
             {rootComments.map((comment) => (
-              <CommentItem
-                key={comment.comment_id}
-                comment={comment}
-                comments={comments}
-              />
+              <CommentItem key={comment.comment_id} comment={comment} comments={comments} />
             ))}
           </ul>
         )}
