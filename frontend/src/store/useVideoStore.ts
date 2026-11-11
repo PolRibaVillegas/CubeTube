@@ -84,4 +84,31 @@ export async function createVideo(video: NewVideo): Promise<Video> {
   return normalized;
 }
 
+export async function uploadVideo(video: UploadVideo): Promise<Video> {
+  const formData = new FormData();
+  formData.append('file', video.file);
+  formData.append('title', video.title);
+  formData.append('description', video.description);
+  formData.append('author', video.author);
+  formData.append('duration', String(video.duration));
+
+  const response = await fetch(`${getEnv().API_BASE_URL}/videos/upload`, {
+    method: 'POST',
+    body: formData,
+  });
+  if (!response.ok) throw new Error('No se ha podido subir el vídeo.');
+  const created: BackendVideo = await response.json();
+  const normalized = normalizeVideo(created);
+  state.videos = [normalized, ...state.videos.filter((item) => item.id !== normalized.id)];
+  emit();
+  return normalized;
+}
+
 export type NewVideo = Omit<Video, 'id' | 'views' | 'likes'> & { author: string };
+export type UploadVideo = {
+  file: File;
+  title: string;
+  description: string;
+  duration: number;
+  author: string;
+};

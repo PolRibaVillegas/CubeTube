@@ -1,6 +1,7 @@
 package com.tecnocampus.LS2.protube_back.services;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.mock.web.MockMultipartFile;
 import com.tecnocampus.LS2.protube_back.services.outputDTO.VideosInformation;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -39,6 +40,26 @@ class VideoServiceTest {
                         "7", "Test video", "A test video", "/media/7.mp4", 12.5, 42, 6
                 )),
                 videoService.getVideos()
+        );
+    }
+
+    @Test
+    void shouldStoreUploadedVideoAndMetadata(@TempDir Path storeDirectory) throws IOException {
+        VideoService videoService = new VideoService(storeDirectory.toString(), new ObjectMapper());
+        MockMultipartFile file = new MockMultipartFile(
+                "file", "lesson.mp4", "video/mp4", new byte[] {1, 2, 3}
+        );
+
+        VideosInformation created = videoService.uploadVideo(file, "Lesson", "Description", "1", "12.5");
+
+        assertEquals(
+                new VideosInformation("0", "Lesson", "Description", "/media/0.mp4", 12.5, 0, 0),
+                created
+        );
+        assertEquals(new byte[] {1, 2, 3}, Files.readAllBytes(storeDirectory.resolve("0.mp4")));
+        assertEquals(
+                "Lesson",
+                new ObjectMapper().readTree(storeDirectory.resolve("0.json").toFile()).path("title").asText()
         );
     }
 

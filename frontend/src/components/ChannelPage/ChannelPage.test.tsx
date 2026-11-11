@@ -1,15 +1,17 @@
 import '@testing-library/jest-dom';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { ChannelPage } from './ChannelPage';
-import { createVideo, useVideoStore } from '../../hooks/useVideoStore';
+import { createVideo, uploadVideo, useVideoStore } from '../../hooks/useVideoStore';
 
 jest.mock('../../hooks/useVideoStore', () => ({
   createVideo: jest.fn(),
+  uploadVideo: jest.fn(),
   useVideoStore: jest.fn(),
 }));
 
 const mockedStore = jest.mocked(useVideoStore);
 const mockedCreateVideo = jest.mocked(createVideo);
+const mockedUploadVideo = jest.mocked(uploadVideo);
 
 beforeEach(() => {
   mockedStore.mockReturnValue({ videos: [], isLoading: false, error: null });
@@ -18,6 +20,15 @@ beforeEach(() => {
     title: 'Nuevo',
     description: 'Descripción',
     url: 'https://example.com/video.mp4',
+    duration: 10,
+    views: 0,
+    likes: 0,
+  });
+  mockedUploadVideo.mockResolvedValue({
+    id: '5',
+    title: 'Archivo nuevo',
+    description: 'Descripción',
+    url: 'http://localhost:8080/media/5.mp4',
     duration: 10,
     views: 0,
     likes: 0,
@@ -52,4 +63,25 @@ it('shows the user and uploads a video from the channel', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Subir vídeo' }));
 
   await waitFor(() => expect(mockedCreateVideo).toHaveBeenCalledWith(expect.objectContaining({ author: '1' })));
+});
+
+it('uploads a selected video file as multipart data', async () => {
+  render(<ChannelPage userId="1" onVideoSelect={jest.fn()} onBack={jest.fn()} />);
+  await screen.findByRole('heading', { name: 'victor' });
+
+  const file = new File(['video'], 'lesson.mp4', { type: 'video/mp4' });
+  fireEvent.change(screen.getByLabelText(/Archivo de vídeo/), { target: { files: [file] } });
+  fireEvent.change(screen.getByLabelText('Título'), { target: { value: 'Archivo nuevo' } });
+  fireEvent.change(screen.getByLabelText('Duración (segundos)'), { target: { value: '10' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Subir vídeo' }));
+
+  await waitFor(() =>
+    expect(mockedUploadVideo).toHaveBeenCalledWith({
+      file,
+      title: 'Archivo nuevo',
+      description: '',
+      duration: 10,
+      author: '1',
+    })
+  );
 });

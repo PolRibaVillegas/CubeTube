@@ -5,6 +5,7 @@ import com.tecnocampus.LS2.protube_back.services.inputDTO.VideoCommand;
 import com.tecnocampus.LS2.protube_back.services.outputDTO.VideosInformation;
 import com.tecnocampus.LS2.protube_back.services.outputDTO.VideoCreatorInformation;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -28,6 +29,18 @@ public class VideosController {
     @PostMapping("")
     public ResponseEntity<VideosInformation> createVideo(@RequestBody VideoCommand videoCommand) {
         return ResponseEntity.status(HttpStatus.CREATED).body(videoService.createVideo(videoCommand));
+    }
+
+    @PostMapping(value = "/upload", consumes = "multipart/form-data")
+    public ResponseEntity<VideosInformation> uploadVideo(
+            @RequestPart("file") MultipartFile file,
+            @RequestPart("title") String title,
+            @RequestPart(value = "description", required = false) String description,
+            @RequestPart("author") String author,
+            @RequestPart(value = "duration", required = false) String duration
+    ) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(videoService.uploadVideo(file, title, description, author, duration));
     }
 
     // 1. As a registered user, I want to view the statistics of one of my published videos
