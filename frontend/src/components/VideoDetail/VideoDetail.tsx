@@ -80,10 +80,7 @@ export function VideoDetail({ video, onBack }: Props) {
     };
   }, [video.id]);
 
-  const rootComments = useMemo(
-    () => comments.filter((comment) => comment.father_comment_id === -1),
-    [comments],
-  );
+  const rootComments = useMemo(() => comments.filter((comment) => comment.father_comment_id === -1), [comments]);
 
   const togglePlay = () => {
     const player = playerRef.current;
@@ -190,7 +187,12 @@ export function VideoDetail({ video, onBack }: Props) {
               {subscribed ? 'Suscrito' : 'Suscribirse'}
             </button>
           </div>
-          <button type="button" onClick={() => setLiked((current) => !current)} aria-pressed={liked}>
+          <button
+            type="button"
+            onClick={() => setLiked((current) => !current)}
+            aria-pressed={liked}
+            aria-label={liked ? 'Quitar like' : 'Me gusta'}
+          >
             {liked ? 'Quitar like' : 'Me gusta'} · {video.likes + (liked ? 1 : 0)}
           </button>
         </div>
@@ -203,11 +205,7 @@ export function VideoDetail({ video, onBack }: Props) {
         {rootComments.length > 0 && (
           <ul className="comments-list">
             {rootComments.map((comment) => (
-              <CommentItem
-                key={comment.comment_id}
-                comment={comment}
-                comments={comments}
-              />
+              <CommentItem key={comment.comment_id} comment={comment} comments={comments} />
             ))}
           </ul>
         )}

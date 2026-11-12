@@ -17,7 +17,7 @@ public class User {
     @Getter
     private int user_id;
     @Getter
-    @OneToOne
+    @OneToOne(cascade = CascadeType.ALL, optional = true)
     @JoinColumn(name = "channel_channel_id")
     private Channel channel;
     @Getter
@@ -44,8 +44,7 @@ public class User {
         this.email = "Lorem ipsum";
         this.importedUser = false;
 
-        String channelName = username + "'s channel";
-        channel = new Channel(channelName);
+        channel = null;
     }
 
     public User(String username, String password, String enmail) {
@@ -55,8 +54,7 @@ public class User {
         this.email = enmail;
         this.importedUser = false;
 
-        String channelName = username + "'s channel";
-        channel = new Channel(channelName);
+        channel = null;
     }
 
     public User(String username, boolean importedUser) {
@@ -72,14 +70,18 @@ public class User {
 
     // Utility Methods:
     public void ResetChannel() {
-        channel.ResetChannel();
+        if (channel != null) channel.ResetChannel();
     }
 
     public void AddNewVideo(int video_uploaded_id) {
-        channel.addVideo(video_uploaded_id);
+        if (channel != null) channel.addVideo(video_uploaded_id);
     }
 
     public void DeleteVideo(int video_removed_id) {
-        channel.removeVideo(video_removed_id);
+        if (channel != null) channel.removeVideo(video_removed_id);
+    }
+
+    public void setChannel(Channel channel) {
+        this.channel = channel;
     }
 }

@@ -97,11 +97,38 @@ p {
 }
 
 .channel-header,
+.login-entry,
 .video-card,
 .comment {
   border: 1px solid var(--electric-blue);
   background: var(--surface);
   box-shadow: var(--shadow);
+}
+
+.login-entry {
+  margin-bottom: 2rem;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border-top: 3px solid var(--yellow);
+  border-radius: 0.8rem;
+  text-align: center;
+}
+
+.login-entry h1 {
+  margin-top: 0;
+}
+
+.login-button {
+  padding: 0.8rem 1.25rem;
+  border: 1px solid var(--yellow);
+  border-radius: 0.45rem;
+  color: var(--matte-black);
+  background: var(--yellow);
+  cursor: pointer;
+  font-weight: 750;
+}
+
+.login-button:hover {
+  background: var(--yellow-soft);
 }
 
 .channel-header {
