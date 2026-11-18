@@ -339,11 +339,72 @@ p {
   line-height: 1;
 }
 
+.like-button:disabled,
+.comment-actions button:disabled,
+.comment-form button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.description-toggle {
+  padding: 0.25rem 0;
+  border: 0;
+  color: var(--electric-blue-bright);
+  background: transparent;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.video-description p {
+  margin: 0.35rem 0;
+}
+
 .comments-list,
 .comment-replies {
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.comment-form {
+  display: grid;
+  gap: 0.6rem;
+  max-width: 42rem;
+  margin: 1rem 0;
+}
+
+.comment-form textarea {
+  resize: vertical;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.45rem;
+  color: #ffffff;
+  background: var(--surface-raised);
+  font: inherit;
+}
+
+.comment-form button,
+.comment-actions button,
+.replying-to button {
+  width: fit-content;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--electric-blue);
+  border-radius: 0.45rem;
+  color: #ffffff;
+  background: var(--surface-raised);
+  cursor: pointer;
+}
+
+.replying-to {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.comment-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
 }
 
 .comment {

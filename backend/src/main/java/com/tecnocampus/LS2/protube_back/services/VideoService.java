@@ -3,6 +3,7 @@ package com.tecnocampus.LS2.protube_back.services;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.tecnocampus.LS2.protube_back.domain.Channel;
 import com.tecnocampus.LS2.protube_back.domain.User;
 import com.tecnocampus.LS2.protube_back.persistance.UserRepository;
@@ -281,6 +282,32 @@ public class VideoService {
             }
         } catch (NumberFormatException exception) {
             LOG.warn("Video author is not a numeric user id: {}", author);
+        }
+    }
+
+    public int toggleVideoLike(String videoId, int userId) {
+        Path metadataFile = storeDirectory.resolve(videoId + ".json");
+        if (!Files.isRegularFile(metadataFile)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Video not found");
+        }
+        try {
+            ObjectNode metadata = (ObjectNode) objectMapper.readTree(metadataFile.toFile());
+            ObjectNode meta = (ObjectNode) metadata.path("meta");
+            ArrayNode likedBy = meta.withArray("liked_by_users");
+            boolean removing = false;
+            for (int index = 0; index < likedBy.size(); index++) {
+                if (likedBy.get(index).asInt(-1) == userId) {
+                    likedBy.remove(index);
+                    removing = true;
+                    break;
+                }
+            }
+            if (!removing) likedBy.add(userId);
+            meta.put("like_count", likedBy.size());
+            objectMapper.writeValue(metadataFile.toFile(), metadata);
+            return likedBy.size();
+        } catch (IOException exception) {
+            throw new IllegalStateException("Unable to update video like", exception);
         }
     }
 

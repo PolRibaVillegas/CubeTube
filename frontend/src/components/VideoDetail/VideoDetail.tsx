@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import type { FormEvent } from 'react';
 import { getEnv } from '../../utils/Env';
 import type { Comment } from '../../types/comment';
 import type { Video } from '../../types/video';
@@ -11,20 +12,47 @@ type Props = {
   onViewStatistics?: (video: Video) => void;
 };
 
-function CommentItem({ comment, comments }: { comment: Comment; comments: Comment[] }) {
+function CommentItem({
+  comment,
+  comments,
+  canInteract,
+  onReply,
+  onLike,
+}: {
+  comment: Comment;
+  comments: Comment[];
+  canInteract: boolean;
+  onReply: (comment: Comment) => void;
+  onLike: (comment: Comment) => void;
+}) {
   const replies = comments.filter((reply) => reply.father_comment_id === comment.comment_id);
   const timestamp = comment.timestamp;
-  const commentDate = timestamp && timestamp > 0 ? new Date(timestamp * 1000).toLocaleDateString() : null;
+  const commentTime = timestamp && timestamp > 0 ? new Date(timestamp * 1000) : null;
+  const commentDate = commentTime?.toLocaleDateString() ?? null;
   return (
     <li className={replies.length > 0 ? 'comment comment-with-replies' : 'comment'}>
       <strong>{comment.author ?? `Usuario ${comment.user_id}`}</strong>
-      {commentDate && <time dateTime={new Date(timestamp * 1000).toISOString()}> · {commentDate}</time>}
+      {commentTime && <time dateTime={commentTime.toISOString()}> · {commentDate}</time>}
       <p>{comment.textt}</p>
-      <span>{comment.likes} likes</span>
+      <div className="comment-actions">
+        <button type="button" onClick={() => onLike(comment)} disabled={!canInteract}>
+          {comment.likes} me gusta
+        </button>
+        <button type="button" onClick={() => onReply(comment)} disabled={!canInteract}>
+          Responder
+        </button>
+      </div>
       {replies.length > 0 && (
         <ul className="comment-replies">
           {replies.map((reply) => (
-            <CommentItem key={reply.comment_id} comment={reply} comments={comments} />
+            <CommentItem
+              key={reply.comment_id}
+              comment={reply}
+              comments={comments}
+              canInteract={canInteract}
+              onReply={onReply}
+              onLike={onLike}
+            />
           ))}
         </ul>
       )}
@@ -43,8 +71,19 @@ export function VideoDetail({ video, onBack, onViewStatistics }: Props) {
   const [subscribed, setSubscribed] = useState(false);
   const [comments, setComments] = useState<Comment[]>([]);
   const [commentsError, setCommentsError] = useState<string | null>(null);
+  const [commentText, setCommentText] = useState('');
+  const [replyingTo, setReplyingTo] = useState<Comment | null>(null);
+  const [interactionError, setInteractionError] = useState<string | null>(null);
+  const [videoLikeCount, setVideoLikeCount] = useState(video.likes);
+  const [commentLikeIds, setCommentLikeIds] = useState<Set<number>>(new Set());
+  const [descriptionExpanded, setDescriptionExpanded] = useState(false);
   const [creator, setCreator] = useState<VideoCreator | null>(null);
   const [creatorError, setCreatorError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setVideoLikeCount(video.likes);
+    setLiked(false);
+  }, [video.id, video.likes]);
 
   useEffect(() => {
     let active = true;
@@ -73,7 +112,19 @@ export function VideoDetail({ video, onBack, onViewStatistics }: Props) {
         const response = await fetch(`${getEnv().API_BASE_URL}/videos/${encodeURIComponent(video.id)}/creator`);
         if (!response.ok) throw new Error('No se ha podido cargar el creador.');
         const data: VideoCreator = await response.json();
-        if (active) setCreator(data);
+        if (active) {
+          setCreator(data);
+          if (auth.user) {
+            const channelResponse = await fetch(
+              `${getEnv().API_BASE_URL}/channels/${encodeURIComponent(data.channel_id)}`,
+              { credentials: 'include' },
+            );
+            if (channelResponse.ok) {
+              const channel: { subscriber_ids?: Array<string | number> } = await channelResponse.json();
+              setSubscribed((channel.subscriber_ids ?? []).map(String).includes(auth.user.user_id));
+            }
+          }
+        }
       } catch (error: unknown) {
         if (active) {
           setCreatorError(error instanceof Error ? error.message : 'No se ha podido cargar el creador.');
@@ -84,9 +135,143 @@ export function VideoDetail({ video, onBack, onViewStatistics }: Props) {
     return () => {
       active = false;
     };
-  }, [video.id]);
+  }, [video.id, auth.user?.user_id]);
 
   const rootComments = useMemo(() => comments.filter((comment) => comment.father_comment_id === -1), [comments]);
+  const descriptionLines = video.description?.split(/\r?\n/).filter((line) => line.trim()) ?? [];
+  const firstDescriptionLine = descriptionLines[0] ?? '';
+  const hasExpandedDescription = descriptionLines.length > 1 || firstDescriptionLine.length > 180;
+  const descriptionPreview =
+    firstDescriptionLine.length > 180 ? `${firstDescriptionLine.slice(0, 180).trimEnd()}...` : firstDescriptionLine;
+
+  const reloadComments = async () => {
+    const response = await fetch(`${getEnv().API_BASE_URL}/comments/video/${video.id}`);
+    if (!response.ok) throw new Error('No se han podido cargar los comentarios.');
+    const data: Comment[] | null = await response.json();
+    setComments(data ?? []);
+  };
+
+  const submitComment = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!auth.user) return;
+
+    const text = commentText.trim();
+    if (!text) return;
+    setInteractionError(null);
+
+    try {
+      const userId = Number(auth.user.user_id);
+      let response: Response;
+      if (replyingTo) {
+        const params = new URLSearchParams({
+          video_id: video.id,
+          user_id: String(userId),
+          parent_comment_id: String(replyingTo.comment_id),
+          content: text,
+        });
+        response = await fetch(`${getEnv().API_BASE_URL}/comments/replyComment?${params}`, {
+          method: 'POST',
+          credentials: 'include',
+        });
+      } else {
+        response = await fetch(`${getEnv().API_BASE_URL}/comments`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            video_id: Number(video.id),
+            user_id: userId,
+            father_comment_id: -1,
+            text,
+          }),
+        });
+      }
+      if (!response.ok) throw new Error('No se ha podido publicar el comentario.');
+      setCommentText('');
+      setReplyingTo(null);
+      await reloadComments();
+    } catch (error: unknown) {
+      setInteractionError(error instanceof Error ? error.message : 'No se ha podido publicar el comentario.');
+    }
+  };
+
+  const toggleCommentLike = async (comment: Comment) => {
+    if (!auth.user) return;
+    setInteractionError(null);
+
+    const wasLiked = commentLikeIds.has(comment.comment_id);
+    setCommentLikeIds((current) => {
+      const next = new Set(current);
+      if (next.has(comment.comment_id)) next.delete(comment.comment_id);
+      else next.add(comment.comment_id);
+      return next;
+    });
+    setComments((current) =>
+      current.map((item) =>
+        item.comment_id === comment.comment_id
+          ? { ...item, likes: Math.max(0, item.likes + (wasLiked ? -1 : 1)) }
+          : item,
+      ),
+    );
+
+    try {
+      const params = new URLSearchParams({
+        video_id: video.id,
+        user_id: auth.user.user_id,
+        comment_id: String(comment.comment_id),
+      });
+      const response = await fetch(`${getEnv().API_BASE_URL}/comments/likeComment?${params}`, {
+        method: 'PUT',
+        credentials: 'include',
+      });
+      if (!response.ok) throw new Error('No se ha podido actualizar el like.');
+      await reloadComments();
+    } catch (error: unknown) {
+      setInteractionError(error instanceof Error ? error.message : 'No se ha podido actualizar el like.');
+      await reloadComments();
+    }
+  };
+
+  const toggleVideoLike = async () => {
+    if (!auth.user) return;
+    setInteractionError(null);
+    const nextLiked = !liked;
+    setLiked(nextLiked);
+    setVideoLikeCount((current) => Math.max(0, current + (nextLiked ? 1 : -1)));
+
+    try {
+      const response = await fetch(`${getEnv().API_BASE_URL}/videos/${encodeURIComponent(video.id)}/like`, {
+        method: 'PUT',
+        credentials: 'include',
+      });
+      if (!response.ok) throw new Error('No se ha podido actualizar el like del vídeo.');
+      const updated: { likes: number } = await response.json();
+      setVideoLikeCount(updated.likes);
+    } catch (error: unknown) {
+      setLiked(!nextLiked);
+      setVideoLikeCount((current) => Math.max(0, current + (nextLiked ? -1 : 1)));
+      setInteractionError(error instanceof Error ? error.message : 'No se ha podido actualizar el like del vídeo.');
+    }
+  };
+
+  const toggleSubscription = async () => {
+    if (!auth.user || !creator) return;
+    setInteractionError(null);
+    const nextSubscribed = !subscribed;
+    setSubscribed(nextSubscribed);
+
+    try {
+      const params = new URLSearchParams({ channel_id: creator.channel_id });
+      const response = await fetch(
+        `${getEnv().API_BASE_URL}/channels/${nextSubscribed ? 'subscribe' : 'unsubscribe'}?${params}`,
+        { method: nextSubscribed ? 'POST' : 'PUT', credentials: 'include' },
+      );
+      if (!response.ok) throw new Error('No se ha podido actualizar la suscripción.');
+    } catch (error: unknown) {
+      setSubscribed(!nextSubscribed);
+      setInteractionError(error instanceof Error ? error.message : 'No se ha podido actualizar la suscripción.');
+    }
+  };
 
   const togglePlay = () => {
     const player = playerRef.current;
@@ -125,7 +310,23 @@ export function VideoDetail({ video, onBack, onViewStatistics }: Props) {
 
       <section className="video-information" aria-labelledby="video-detail-title">
         <h1 id="video-detail-title">{video.title}</h1>
-        <p>{video.description}</p>
+        {hasExpandedDescription ? (
+          <div className="video-description">
+            <p>{descriptionExpanded ? firstDescriptionLine : descriptionPreview}</p>
+            {descriptionExpanded &&
+              descriptionLines.slice(1).map((line, index) => <p key={index}>{line}</p>)}
+            <button
+              type="button"
+              className="description-toggle"
+              onClick={() => setDescriptionExpanded((current) => !current)}
+              aria-expanded={descriptionExpanded}
+            >
+              {descriptionExpanded ? 'Leer menos' : 'Leer más'}
+            </button>
+          </div>
+        ) : (
+          <p>{video.description}</p>
+        )}
         <div className="video-actions">
           <div className="channel-information">
             <strong>Canal del creador</strong>
@@ -143,19 +344,26 @@ export function VideoDetail({ video, onBack, onViewStatistics }: Props) {
             ) : (
               <span>{creatorError ?? 'Cargando creador...'}</span>
             )}
-            <button type="button" onClick={() => setSubscribed((current) => !current)}>
+            <button
+              type="button"
+              onClick={() => void toggleSubscription()}
+              disabled={!auth.user}
+              title={auth.user ? undefined : 'Inicia sesión para suscribirte'}
+            >
               {subscribed ? 'Suscrito' : 'Suscribirse'}
             </button>
           </div>
           <button
             type="button"
             className="like-button"
-            onClick={() => setLiked((current) => !current)}
+            onClick={() => void toggleVideoLike()}
+            disabled={!auth.user}
             aria-label={liked ? 'Quitar like' : 'Me gusta'}
             aria-pressed={liked}
+            title={auth.user ? undefined : 'Inicia sesión para dar like'}
           >
             <span aria-hidden="true">{liked ? '♥' : '♡'}</span>
-            <span>{video.likes + (liked ? 1 : 0)}</span>
+            <span>{videoLikeCount}</span>
           </button>
           {auth.user && (
             <button type="button" onClick={() => onViewStatistics?.(video)}>
@@ -168,11 +376,45 @@ export function VideoDetail({ video, onBack, onViewStatistics }: Props) {
       <section className="comments-section" aria-labelledby="comments-title">
         <h2 id="comments-title">Comentarios ({comments.length})</h2>
         {commentsError && <p role="alert">{commentsError}</p>}
+        {interactionError && <p role="alert">{interactionError}</p>}
+        {auth.user ? (
+          <form className="comment-form" onSubmit={(event) => void submitComment(event)}>
+            {replyingTo && (
+              <p className="replying-to">
+                Respondiendo a {replyingTo.author ?? `Usuario ${replyingTo.user_id}`}
+                <button type="button" onClick={() => setReplyingTo(null)}>Cancelar</button>
+              </p>
+            )}
+            <label htmlFor="comment-text">Añade un comentario</label>
+            <textarea
+              id="comment-text"
+              value={commentText}
+              onChange={(event) => setCommentText(event.target.value)}
+              placeholder={replyingTo ? 'Escribe tu respuesta...' : 'Escribe un comentario...'}
+              rows={3}
+            />
+            <button type="submit" disabled={!commentText.trim()}>
+              {replyingTo ? 'Publicar respuesta' : 'Publicar comentario'}
+            </button>
+          </form>
+        ) : (
+          <p>Inicia sesión para comentar y dar likes.</p>
+        )}
         {!commentsError && comments.length === 0 && <p>No hay comentarios todavía.</p>}
         {rootComments.length > 0 && (
           <ul className="comments-list">
             {rootComments.map((comment) => (
-              <CommentItem key={comment.comment_id} comment={comment} comments={comments} />
+              <CommentItem
+                key={comment.comment_id}
+                comment={comment}
+                comments={comments}
+                canInteract={Boolean(auth.user)}
+                onReply={(target) => {
+                  setReplyingTo(target);
+                  setCommentText('');
+                }}
+                onLike={(target) => void toggleCommentLike(target)}
+              />
             ))}
           </ul>
         )}

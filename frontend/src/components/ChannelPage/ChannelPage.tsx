@@ -25,6 +25,7 @@ export function ChannelPage({ userId, onVideoSelect, onBack }: Props) {
   const [duration, setDuration] = useState('');
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
+  const [subscribed, setSubscribed] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -41,6 +42,11 @@ export function ChannelPage({ userId, onVideoSelect, onBack }: Props) {
         if (active) {
           setUser(userData);
           setChannel(channelData);
+          setSubscribed(
+            auth.user
+              ? (channelData.subscriber_ids ?? []).map(String).includes(auth.user.user_id)
+              : false
+          );
         }
       } catch (loadError: unknown) {
         if (active) {
@@ -52,7 +58,7 @@ export function ChannelPage({ userId, onVideoSelect, onBack }: Props) {
     return () => {
       active = false;
     };
-  }, [userId]);
+  }, [userId, auth.user?.user_id]);
 
   if (error) {
     return (
@@ -73,6 +79,37 @@ export function ChannelPage({ userId, onVideoSelect, onBack }: Props) {
   const channelVideos = allVideos.videos.filter((video) => videoIds.has(video.id));
   const videosError = allVideos.error;
   const canCreateVideo = auth.user?.username === user.username;
+
+  async function toggleSubscription() {
+    if (!auth.user || !channel) return;
+    const nextSubscribed = !subscribed;
+    setSubscribed(nextSubscribed);
+    setChannel((current) =>
+      current
+        ? {
+            ...current,
+            total_subscribers: Math.max(0, current.total_subscribers + (nextSubscribed ? 1 : -1)),
+          }
+        : current
+    );
+
+    try {
+      const params = new URLSearchParams({ channel_id: channel.channel_id });
+      const response = await fetch(
+        `${getEnv().API_BASE_URL}/channels/${nextSubscribed ? 'subscribe' : 'unsubscribe'}?${params}`,
+        { method: nextSubscribed ? 'POST' : 'PUT', credentials: 'include' },
+      );
+      if (!response.ok) throw new Error('No se ha podido actualizar la suscripción.');
+      const updated: Channel = await response.json();
+      setChannel(updated);
+      setSubscribed(
+        (updated.subscriber_ids ?? []).map(String).includes(auth.user.user_id)
+      );
+    } catch (subscriptionError: unknown) {
+      setSubscribed(!nextSubscribed);
+      setError(subscriptionError instanceof Error ? subscriptionError.message : 'No se ha podido actualizar la suscripción.');
+    }
+  }
 
   async function handleUpload(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -145,6 +182,11 @@ export function ChannelPage({ userId, onVideoSelect, onBack }: Props) {
           <span>{channel.total_subscribers} suscriptores</span>
           <span>{channel.total_videos} vídeos</span>
         </div>
+        {auth.user && !canCreateVideo && (
+          <button type="button" onClick={() => void toggleSubscription()}>
+            {subscribed ? 'Suscrito' : 'Suscribirse'}
+          </button>
+        )}
         {channel.channel_description && <p>{channel.channel_description}</p>}
       </section>
       <section aria-labelledby="channel-videos-title">

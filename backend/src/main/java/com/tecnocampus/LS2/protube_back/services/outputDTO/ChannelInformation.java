@@ -8,5 +8,6 @@ public record ChannelInformation (
         String channel_description,
         int total_videos,
         int total_subscribers,
-        LinkedList<Integer> video_ids
+        LinkedList<Integer> video_ids,
+        LinkedList<Integer> subscriber_ids
 ){}
