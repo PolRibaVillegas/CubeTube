@@ -86,6 +86,14 @@ public class UserService {
 
         return null;
     }
+
+    @Transactional
+    public UserInformation updateAvatar(int userId, String avatarUrl) {
+        User user = userRepository.findById(userId).orElse(null);
+        if (user == null) return null;
+        user.setAvatarUrl(avatarUrl);
+        return UserMapper.outputToInformation(userRepository.save(user));
+    }
     public UserInformation ChangePassword(int user_id, String new_password) {
         User user_to_change = userRepository.findById(user_id).orElse(null);
 

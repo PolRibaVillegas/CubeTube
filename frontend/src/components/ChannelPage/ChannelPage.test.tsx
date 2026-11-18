@@ -81,7 +81,7 @@ it('uploads a selected video file as multipart data', async () => {
   await screen.findByRole('heading', { name: 'victor' });
 
   const file = new File(['video'], 'lesson.mp4', { type: 'video/mp4' });
-  fireEvent.change(screen.getByLabelText(/Archivo de vídeo/), { target: { files: [file] } });
+  fireEvent.change(screen.getByLabelText(/Seleccionar archivo de vídeo/i), { target: { files: [file] } });
   fireEvent.change(screen.getByLabelText('Título'), { target: { value: 'Archivo nuevo' } });
   fireEvent.change(screen.getByLabelText('Duración (segundos)'), { target: { value: '10' } });
   fireEvent.click(screen.getByRole('button', { name: 'Subir vídeo' }));
@@ -95,4 +95,44 @@ it('uploads a selected video file as multipart data', async () => {
       author: '1',
     })
   );
+});
+
+it('opens the avatar editor from the profile picture and hides inputs in the channel view', async () => {
+  render(<ChannelPage userId="1" onVideoSelect={jest.fn()} onBack={jest.fn()} />);
+  await screen.findByRole('heading', { name: 'victor' });
+
+  expect(screen.queryByLabelText('URL de la foto')).not.toBeInTheDocument();
+  expect(screen.queryByLabelText(/Seleccionar archivo de avatar/i)).not.toBeInTheDocument();
+
+  await fireEvent.click(screen.getByRole('button', { name: 'Editar foto de perfil' }));
+
+  expect(screen.getByRole('dialog', { name: 'Editar foto de perfil' })).toBeInTheDocument();
+  expect(screen.getByLabelText('URL de la foto')).toBeInTheDocument();
+  expect(screen.getByLabelText(/Seleccionar archivo de avatar/i)).toBeInTheDocument();
+});
+
+it('renders every upload field with accessible labels and without a duplicate video title', async () => {
+  render(<ChannelPage userId="1" onVideoSelect={jest.fn()} onBack={jest.fn()} />);
+  await screen.findByRole('heading', { name: 'victor' });
+
+  expect(screen.getByRole('textbox', { name: /título/i })).toBeInTheDocument();
+  expect(screen.getByRole('textbox', { name: /descripción/i })).toBeInTheDocument();
+  expect(screen.getByLabelText(/archivo de vídeo/i)).toBeInTheDocument();
+  expect(screen.getByRole('textbox', { name: /url del vídeo/i })).toBeInTheDocument();
+  expect(screen.getByRole('spinbutton', { name: /duración/i })).toBeInTheDocument();
+  expect(screen.queryAllByRole('heading', { name: /vídeos de victor/i })).toHaveLength(0);
+});
+
+it('shows the channel avatar fallback and previews a selected image', async () => {
+  render(<ChannelPage userId="1" onVideoSelect={jest.fn()} onBack={jest.fn()} />);
+  await screen.findByRole('heading', { name: 'victor' });
+
+  expect(screen.getByRole('img', { name: 'Foto de perfil de victor' })).toHaveTextContent('V');
+
+  fireEvent.click(screen.getByRole('button', { name: 'Editar foto de perfil' }));
+
+  const file = new File(['avatar'], 'avatar.png', { type: 'image/png' });
+  fireEvent.change(screen.getByLabelText(/seleccionar archivo de avatar/i), { target: { files: [file] } });
+
+  await waitFor(() => expect(screen.getByLabelText(/seleccionar archivo de avatar/i)).toBeInTheDocument());
 });

@@ -3,6 +3,7 @@ package com.tecnocampus.LS2.protube_back.controller;
 import com.tecnocampus.LS2.protube_back.services.UserService;
 import com.tecnocampus.LS2.protube_back.services.inputDTO.UserCommand;
 import com.tecnocampus.LS2.protube_back.services.outputDTO.UserInformation;
+import com.tecnocampus.LS2.protube_back.services.inputDTO.AvatarCommand;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -23,6 +24,19 @@ public class UserController {
     @ResponseStatus(HttpStatus.OK)
     public UserInformation GetUser(@PathVariable int user_id) {
         return userService.getUser(user_id);
+    }
+
+    @PutMapping("/{user_id}/avatar")
+    public ResponseEntity<UserInformation> updateAvatar(
+            @PathVariable int user_id,
+            @RequestBody AvatarCommand command,
+            HttpSession session
+    ) {
+        Integer sessionUserId = (Integer) session.getAttribute("userId");
+        if (sessionUserId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        if (sessionUserId != user_id) return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        UserInformation updated = userService.updateAvatar(user_id, command.avatar_url());
+        return updated == null ? ResponseEntity.notFound().build() : ResponseEntity.ok(updated);
     }
 
     // 1. As a user, I wanna be able to register in the application

@@ -6,4 +6,5 @@ export interface Comment {
   textt: string;
   author?: string;
   timestamp?: number;
+  avatar_url?: string | null;
 }

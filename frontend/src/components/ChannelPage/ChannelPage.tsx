@@ -5,6 +5,9 @@ import type { Channel, User } from '../../types/channel';
 import type { Video } from '../../types/video';
 import { getEnv } from '../../utils/Env';
 import { useAuthStore } from '../../store/useAuthStore';
+import { Avatar } from '../Avatar';
+import { AvatarEditModal } from '../AvatarEditModal';
+import { StyledFileInput } from '../StyledFileInput';
 
 type Props = {
   userId: string;
@@ -26,6 +29,8 @@ export function ChannelPage({ userId, onVideoSelect, onBack }: Props) {
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [subscribed, setSubscribed] = useState(false);
+  const [avatarDraft, setAvatarDraft] = useState('');
+  const [isAvatarModalOpen, setIsAvatarModalOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -42,6 +47,7 @@ export function ChannelPage({ userId, onVideoSelect, onBack }: Props) {
         if (active) {
           setUser(userData);
           setChannel(channelData);
+          setAvatarDraft(userData.avatar_url ?? '');
           setSubscribed(
             auth.user
               ? (channelData.subscriber_ids ?? []).map(String).includes(auth.user.user_id)
@@ -111,6 +117,34 @@ export function ChannelPage({ userId, onVideoSelect, onBack }: Props) {
     }
   }
 
+  async function saveAvatar(newUrlOrFile: string | File) {
+    if (!canCreateVideo) return;
+    const nextAvatar = newUrlOrFile instanceof File
+      ? await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+          reader.onerror = () => reject(new Error('No se ha podido leer la imagen seleccionada.'));
+          reader.readAsDataURL(newUrlOrFile);
+        })
+      : newUrlOrFile;
+    try {
+      const response = await fetch(`${getEnv().API_BASE_URL}/users/${encodeURIComponent(userId)}/avatar`, {
+        method: 'PUT',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ avatar_url: nextAvatar.trim() || null }),
+      });
+      if (!response.ok) throw new Error('No se ha podido actualizar la foto de perfil.');
+      const updated: User = await response.json();
+      setUser(updated);
+      setAvatarDraft(updated.avatar_url ?? '');
+    } catch (saveError: unknown) {
+      throw saveError instanceof Error
+        ? saveError
+        : new Error('No se ha podido actualizar la foto.');
+    }
+  }
+
   async function handleUpload(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!canCreateVideo) {
@@ -176,21 +210,52 @@ export function ChannelPage({ userId, onVideoSelect, onBack }: Props) {
         ← Volver a vídeos
       </button>
       <section className="channel-header" aria-labelledby="channel-title">
-        <h1 id="channel-title">{user.username}</h1>
-        <p className="channel-name">{channel.channel_name}</p>
-        <div className="channel-stats">
-          <span>{channel.total_subscribers} suscriptores</span>
-          <span>{channel.total_videos} vídeos</span>
+        <div className="channel-profile">
+          {canCreateVideo ? (
+            <button
+              type="button"
+              className="avatar-edit-button"
+              aria-label="Editar foto de perfil"
+              onClick={() => setIsAvatarModalOpen(true)}
+            >
+              <Avatar src={avatarDraft || user.avatar_url} name={user.username} size="large" />
+              <span className="avatar-edit-overlay" aria-hidden="true">
+                <span className="camera-icon">●</span>
+                <span>Cambiar foto</span>
+              </span>
+            </button>
+          ) : (
+            <div className="avatar-edit-button" aria-label="Foto de perfil">
+              <Avatar src={avatarDraft || user.avatar_url} name={user.username} size="large" />
+            </div>
+          )}
+          <div className="channel-profile-info">
+            <h1 id="channel-title">{user.username}</h1>
+            <p className="channel-name">@{channel.channel_name}</p>
+            {user.email && <p className="channel-email">{user.email}</p>}
+            <div className="channel-stats">
+              <span>{channel.total_subscribers} suscriptores</span>
+              <span>{channel.total_videos} vídeos</span>
+            </div>
+            {auth.user && !canCreateVideo && (
+              <button type="button" className="channel-subscribe" onClick={() => void toggleSubscription()}>
+                {subscribed ? 'Suscrito' : 'Suscribirse'}
+              </button>
+            )}
+          </div>
         </div>
-        {auth.user && !canCreateVideo && (
-          <button type="button" onClick={() => void toggleSubscription()}>
-            {subscribed ? 'Suscrito' : 'Suscribirse'}
-          </button>
-        )}
-        {channel.channel_description && <p>{channel.channel_description}</p>}
+        {channel.channel_description && <p className="channel-description">{channel.channel_description}</p>}
       </section>
-      <section aria-labelledby="channel-videos-title">
-        <h2 id="channel-videos-title">Vídeos de {user.username}</h2>
+      {canCreateVideo && (
+        <AvatarEditModal
+          isOpen={isAvatarModalOpen}
+          name={user.username}
+          currentUrl={avatarDraft || user.avatar_url}
+          onClose={() => setIsAvatarModalOpen(false)}
+          onSave={saveAvatar}
+        />
+      )}
+      <section aria-label={`Vídeos de ${user.username}`}>
         <VideoList
           videos={channelVideos}
           isLoading={allVideos.isLoading}
@@ -200,33 +265,46 @@ export function ChannelPage({ userId, onVideoSelect, onBack }: Props) {
       </section>
       <section aria-labelledby="upload-video-title">
         <h2 id="upload-video-title">Subir vídeo</h2>
-        <form onSubmit={handleUpload}>
-          <label htmlFor="video-title">Título</label>
-          <input id="video-title" value={title} onChange={(event) => setTitle(event.target.value)} required />
-          <label htmlFor="video-description">Descripción</label>
-          <textarea
-            id="video-description"
-            value={description}
-            onChange={(event) => setDescription(event.target.value)}
-          />
-          <label htmlFor="video-file">Archivo de vídeo (mp4, webm, ogg o mov)</label>
-          <input
-            id="video-file"
-            type="file"
-            accept="video/mp4,video/webm,video/ogg,video/quicktime"
-            onChange={(event) => setFile(event.target.files?.[0] ?? null)}
-          />
-          <label htmlFor="video-url">URL del vídeo</label>
-          <input id="video-url" type="url" value={url} onChange={(event) => setUrl(event.target.value)} />
-          <label htmlFor="video-duration">Duración (segundos)</label>
-          <input
-            id="video-duration"
-            type="number"
-            min="0"
-            step="0.1"
-            value={duration}
-            onChange={(event) => setDuration(event.target.value)}
-          />
+        <form className="video-upload-form" onSubmit={handleUpload}>
+          <div className="video-upload-grid">
+            <div className="form-field">
+              <label htmlFor="video-title">Título</label>
+              <input id="video-title" value={title} onChange={(event) => setTitle(event.target.value)} required />
+            </div>
+            <div className="form-field form-field-description">
+              <label htmlFor="video-description">Descripción</label>
+              <textarea
+                id="video-description"
+                rows={4}
+                value={description}
+                onChange={(event) => setDescription(event.target.value)}
+              />
+            </div>
+            <div className="form-field">
+              <StyledFileInput
+                id="video-file"
+                accept="video/mp4,video/webm,video/ogg,video/quicktime"
+                label="Seleccionar archivo de vídeo"
+                selectedName={file?.name}
+                onChange={(event) => setFile(event.target.files?.[0] ?? null)}
+              />
+            </div>
+            <div className="form-field">
+              <label htmlFor="video-url">URL del vídeo</label>
+              <input id="video-url" type="url" value={url} onChange={(event) => setUrl(event.target.value)} />
+            </div>
+            <div className="form-field">
+              <label htmlFor="video-duration">Duración (segundos)</label>
+              <input
+                id="video-duration"
+                type="number"
+                min="0"
+                step="0.1"
+                value={duration}
+                onChange={(event) => setDuration(event.target.value)}
+              />
+            </div>
+          </div>
           {uploadError && <p role="alert">{uploadError}</p>}
           {canCreateVideo && (
             <button type="submit" disabled={isUploading}>

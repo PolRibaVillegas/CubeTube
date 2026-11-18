@@ -10,6 +10,7 @@ import { checkAuth, logout, setAuthenticatedUser, setChannel, useAuthStore } fro
 import { CreateChannel } from './pages/CreateChannel';
 import { Header } from './components/Header/Header';
 import { VideoAnalytics } from './pages/VideoAnalytics';
+import { getEnv } from './utils/Env';
 
 function getChannelUserId(pathname: string): string | null {
   const match = pathname.match(/^\/(?:channel|user)\/([^/]+)$/);
@@ -21,11 +22,20 @@ function getAnalyticsVideoId(pathname: string): string | null {
   return match ? decodeURIComponent(match[1]) : null;
 }
 
+function getWatchVideoId(pathname: string): string | null {
+  const match = pathname.match(/^\/watch\/([^/]+)$/);
+  return match ? decodeURIComponent(match[1]) : null;
+}
+
 function App() {
   const [selectedVideo, setSelectedVideo] = useState<Video | null>(null);
   const [analyticsVideoId, setAnalyticsVideoId] = useState<string | null>(() =>
     getAnalyticsVideoId(window.location.pathname)
   );
+  const [watchVideoId, setWatchVideoId] = useState<string | null>(() =>
+    getWatchVideoId(window.location.pathname)
+  );
+  const [directVideo, setDirectVideo] = useState<Video | null>(null);
   const [channelUserId, setChannelUserId] = useState<string | null>(() => getChannelUserId(window.location.pathname));
   const [isAuthRoute, setIsAuthRoute] = useState(() => window.location.pathname === '/auth');
   const [isCreateChannelRoute, setIsCreateChannelRoute] = useState(
@@ -40,6 +50,7 @@ function App() {
       const path = window.location.pathname;
       setSelectedVideo(null);
       setAnalyticsVideoId(getAnalyticsVideoId(path));
+      setWatchVideoId(getWatchVideoId(path));
       setChannelUserId(getChannelUserId(path));
       setIsAuthRoute(path === '/auth');
       setIsCreateChannelRoute(path === '/create-channel');
@@ -48,9 +59,30 @@ function App() {
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
+  useEffect(() => {
+    if (!watchVideoId) {
+      setDirectVideo(null);
+      return;
+    }
+    let active = true;
+    void fetch(`${getEnv().API_BASE_URL}/videos/${encodeURIComponent(watchVideoId)}`)
+      .then(async (response) => {
+        if (!response.ok) throw new Error('No se ha podido cargar el vídeo.');
+        const video: Video = await response.json();
+        if (active) setDirectVideo(video);
+      })
+      .catch(() => {
+        if (active) setDirectVideo(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [watchVideoId]);
+
   const selectVideo = (video: Video) => {
     window.history.pushState({}, '', `/watch/${encodeURIComponent(video.id)}`);
     setSelectedVideo(video);
+    setWatchVideoId(null);
     setAnalyticsVideoId(null);
     setChannelUserId(null);
   };
@@ -60,6 +92,7 @@ function App() {
     setSelectedVideo(null);
     setAnalyticsVideoId(video.id);
     setChannelUserId(null);
+    setWatchVideoId(null);
   };
 
   const goHome = () => {
@@ -67,6 +100,7 @@ function App() {
     setSelectedVideo(null);
     setAnalyticsVideoId(null);
     setChannelUserId(null);
+    setWatchVideoId(null);
     setIsAuthRoute(false);
     setIsCreateChannelRoute(false);
   };
@@ -131,6 +165,12 @@ function App() {
         />
         {selectedVideo ? (
           <VideoDetail video={selectedVideo} onBack={goHome} onViewStatistics={viewStatistics} />
+        ) : watchVideoId ? (
+          directVideo ? (
+            <VideoDetail video={directVideo} onBack={goHome} onViewStatistics={viewStatistics} />
+          ) : (
+            <p role="status">Cargando vídeo...</p>
+          )
         ) : analyticsVideoId ? (
           <VideoAnalytics videoId={analyticsVideoId} onBack={goHome} />
         ) : isAuthRoute ? (

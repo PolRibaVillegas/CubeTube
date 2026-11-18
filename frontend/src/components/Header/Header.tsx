@@ -13,15 +13,15 @@ export function Header({ user, channel, onLogin, onLogout, onMyChannel, onCreate
   return (
     <nav aria-label="Navegación principal">
       {!user ? (
-        <button type="button" onClick={onLogin}>
+        <button type="button" className="nav-action nav-action-secondary" onClick={onLogin}>
           Iniciar sesión
         </button>
       ) : (
         <>
-          <button type="button" onClick={onLogout}>
+          <button type="button" className="nav-action nav-action-secondary" onClick={onLogout}>
             Cerrar sesión
           </button>
-          <button type="button" onClick={channel ? onMyChannel : onCreateChannel}>
+          <button type="button" className="nav-action nav-action-primary" onClick={channel ? onMyChannel : onCreateChannel}>
             {channel ? 'Mi Canal' : 'Crea tu propio canal'}
           </button>
         </>

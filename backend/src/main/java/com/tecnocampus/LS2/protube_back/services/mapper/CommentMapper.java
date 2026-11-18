@@ -18,7 +18,8 @@ public class CommentMapper {
                 comment.getLikes(),
                 comment.getText(),
                 "",
-                0
+                0,
+                null
         );
     }
 }
