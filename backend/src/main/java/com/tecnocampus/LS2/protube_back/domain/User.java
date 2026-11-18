@@ -30,6 +30,11 @@ public class User {
     @Setter
     private String email;
     @Getter
+    @Setter
+    @Lob
+    @Column(length = 10_000_000)
+    private String avatarUrl;
+    @Getter
     private boolean importedUser;
 
     // Static atribute to keep track of the next user id to be assigned

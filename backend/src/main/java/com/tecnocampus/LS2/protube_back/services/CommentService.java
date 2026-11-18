@@ -178,6 +178,13 @@ public class CommentService {
         return "Usuario " + userId;
     }
 
+    private String resolveAvatarUrl(int userId) {
+        if (userRepository == null) return null;
+        return userRepository.findById(userId)
+                .map(com.tecnocampus.LS2.protube_back.domain.User::getAvatarUrl)
+                .orElse(null);
+    }
+
     private CommentInformation commentInformation(JsonNode comment, int fallbackId) {
         return new CommentInformation(
                 comment.path("comment_id").asInt(fallbackId),
@@ -186,7 +193,8 @@ public class CommentService {
                 comment.path("like_count").asInt(0),
                 comment.path("text").asText(""),
                 comment.path("author").asText("Usuario"),
-                comment.path("timestamp").asLong(0)
+                comment.path("timestamp").asLong(0),
+                resolveAvatarUrl(comment.path("user_id").asInt(-1))
         );
     }
 }

@@ -14,7 +14,8 @@ public class UserMapper {
                 String.valueOf(user.getUser_id()),
                 user.getChannel() == null ? null : String.valueOf(user.getChannel().getChannel_id()),
                 user.getUsername(),
-                user.getEmail()
+                user.getEmail(),
+                user.getAvatarUrl()
         );
     }
 }

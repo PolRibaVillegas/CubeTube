@@ -3,6 +3,7 @@ export interface User {
   channel_id: string | null;
   username: string;
   email?: string;
+  avatar_url?: string | null;
 }
 
 export interface Channel {

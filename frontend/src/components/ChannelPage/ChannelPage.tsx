@@ -5,6 +5,7 @@ import type { Channel, User } from '../../types/channel';
 import type { Video } from '../../types/video';
 import { getEnv } from '../../utils/Env';
 import { useAuthStore } from '../../store/useAuthStore';
+import { Avatar } from '../Avatar';
 
 type Props = {
   userId: string;
@@ -26,6 +27,9 @@ export function ChannelPage({ userId, onVideoSelect, onBack }: Props) {
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [subscribed, setSubscribed] = useState(false);
+  const [avatarDraft, setAvatarDraft] = useState('');
+  const [avatarError, setAvatarError] = useState<string | null>(null);
+  const [isSavingAvatar, setIsSavingAvatar] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -42,6 +46,7 @@ export function ChannelPage({ userId, onVideoSelect, onBack }: Props) {
         if (active) {
           setUser(userData);
           setChannel(channelData);
+          setAvatarDraft(userData.avatar_url ?? '');
           setSubscribed(
             auth.user
               ? (channelData.subscriber_ids ?? []).map(String).includes(auth.user.user_id)
@@ -111,6 +116,39 @@ export function ChannelPage({ userId, onVideoSelect, onBack }: Props) {
     }
   }
 
+  async function saveAvatar(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!canCreateVideo) return;
+    setAvatarError(null);
+    setIsSavingAvatar(true);
+    try {
+      const response = await fetch(`${getEnv().API_BASE_URL}/users/${encodeURIComponent(userId)}/avatar`, {
+        method: 'PUT',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ avatar_url: avatarDraft.trim() || null }),
+      });
+      if (!response.ok) throw new Error('No se ha podido actualizar la foto de perfil.');
+      const updated: User = await response.json();
+      setUser(updated);
+      setAvatarDraft(updated.avatar_url ?? '');
+    } catch (saveError: unknown) {
+      setAvatarError(saveError instanceof Error ? saveError.message : 'No se ha podido actualizar la foto.');
+    } finally {
+      setIsSavingAvatar(false);
+    }
+  }
+
+  function selectAvatarFile(file: File | null) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') setAvatarDraft(reader.result);
+    };
+    reader.onerror = () => setAvatarError('No se ha podido leer la imagen seleccionada.');
+    reader.readAsDataURL(file);
+  }
+
   async function handleUpload(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!canCreateVideo) {
@@ -176,6 +214,7 @@ export function ChannelPage({ userId, onVideoSelect, onBack }: Props) {
         ← Volver a vídeos
       </button>
       <section className="channel-header" aria-labelledby="channel-title">
+        <Avatar src={avatarDraft || user.avatar_url} name={user.username} size="large" />
         <h1 id="channel-title">{user.username}</h1>
         <p className="channel-name">{channel.channel_name}</p>
         <div className="channel-stats">
@@ -188,6 +227,29 @@ export function ChannelPage({ userId, onVideoSelect, onBack }: Props) {
           </button>
         )}
         {channel.channel_description && <p>{channel.channel_description}</p>}
+        {canCreateVideo && (
+          <form className="avatar-editor" onSubmit={saveAvatar}>
+            <label htmlFor="avatar-url">URL de la foto de perfil</label>
+            <input
+              id="avatar-url"
+              type="url"
+              value={avatarDraft.startsWith('data:') ? '' : avatarDraft}
+              onChange={(event) => setAvatarDraft(event.target.value)}
+              placeholder="https://..."
+            />
+            <label htmlFor="avatar-file">O selecciona una imagen</label>
+            <input
+              id="avatar-file"
+              type="file"
+              accept="image/*"
+              onChange={(event) => selectAvatarFile(event.target.files?.[0] ?? null)}
+            />
+            {avatarError && <p role="alert">{avatarError}</p>}
+            <button type="submit" disabled={isSavingAvatar}>
+              {isSavingAvatar ? 'Guardando...' : 'Guardar foto'}
+            </button>
+          </form>
+        )}
       </section>
       <section aria-labelledby="channel-videos-title">
         <h2 id="channel-videos-title">Vídeos de {user.username}</h2>

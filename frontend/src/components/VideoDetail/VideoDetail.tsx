@@ -5,6 +5,7 @@ import type { Comment } from '../../types/comment';
 import type { Video } from '../../types/video';
 import type { VideoCreator } from '../../types/videoCreator';
 import { useAuthStore } from '../../store/useAuthStore';
+import { Avatar } from '../Avatar';
 
 type Props = {
   video: Video;
@@ -31,16 +32,39 @@ function CommentItem({
   const commentDate = commentTime?.toLocaleDateString() ?? null;
   return (
     <li className={replies.length > 0 ? 'comment comment-with-replies' : 'comment'}>
-      <strong>{comment.author ?? `Usuario ${comment.user_id}`}</strong>
-      {commentTime && <time dateTime={commentTime.toISOString()}> · {commentDate}</time>}
-      <p>{comment.textt}</p>
-      <div className="comment-actions">
-        <button type="button" onClick={() => onLike(comment)} disabled={!canInteract}>
-          {comment.likes} me gusta
-        </button>
-        <button type="button" onClick={() => onReply(comment)} disabled={!canInteract}>
-          Responder
-        </button>
+      <a
+        className="comment-avatar-link"
+        href={`/channel/${encodeURIComponent(String(comment.user_id))}`}
+        onClick={(event) => {
+          event.preventDefault();
+          window.history.pushState({}, '', `/channel/${encodeURIComponent(String(comment.user_id))}`);
+          window.dispatchEvent(new PopStateEvent('popstate'));
+        }}
+      >
+        <Avatar src={comment.avatar_url} name={comment.author ?? `Usuario ${comment.user_id}`} size="small" />
+      </a>
+      <div className="comment-content">
+        <a
+          className="comment-author-link"
+          href={`/channel/${encodeURIComponent(String(comment.user_id))}`}
+          onClick={(event) => {
+            event.preventDefault();
+            window.history.pushState({}, '', `/channel/${encodeURIComponent(String(comment.user_id))}`);
+            window.dispatchEvent(new PopStateEvent('popstate'));
+          }}
+        >
+          <strong>{comment.author ?? `Usuario ${comment.user_id}`}</strong>
+        </a>
+        {commentTime && <time dateTime={commentTime.toISOString()}> · {commentDate}</time>}
+        <p>{comment.textt}</p>
+        <div className="comment-actions">
+          <button type="button" onClick={() => onLike(comment)} disabled={!canInteract}>
+            {comment.likes} me gusta
+          </button>
+          <button type="button" onClick={() => onReply(comment)} disabled={!canInteract}>
+            Responder
+          </button>
+        </div>
       </div>
       {replies.length > 0 && (
         <ul className="comment-replies">

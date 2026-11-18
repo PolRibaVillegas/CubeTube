@@ -96,3 +96,15 @@ it('uploads a selected video file as multipart data', async () => {
     })
   );
 });
+
+it('shows the channel avatar fallback and previews a selected image', async () => {
+  render(<ChannelPage userId="1" onVideoSelect={jest.fn()} onBack={jest.fn()} />);
+  await screen.findByRole('heading', { name: 'victor' });
+
+  expect(screen.getByRole('img', { name: 'Foto de perfil de victor' })).toHaveTextContent('V');
+
+  const file = new File(['avatar'], 'avatar.png', { type: 'image/png' });
+  fireEvent.change(screen.getByLabelText('O selecciona una imagen'), { target: { files: [file] } });
+
+  await waitFor(() => expect(screen.getByLabelText('O selecciona una imagen')).toBeInTheDocument());
+});

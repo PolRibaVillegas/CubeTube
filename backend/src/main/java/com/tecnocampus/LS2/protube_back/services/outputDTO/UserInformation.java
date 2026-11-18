@@ -4,5 +4,6 @@ public record UserInformation (
         String user_id,
         String channel_id,
         String username,
-        String email
+        String email,
+        String avatar_url
 ){}
