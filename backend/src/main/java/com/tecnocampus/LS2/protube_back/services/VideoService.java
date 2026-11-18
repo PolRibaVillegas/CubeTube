@@ -13,8 +13,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -70,11 +72,20 @@ public class VideoService {
         }
     }
 
-    public VideosInformation createVideo(VideoCommand command) {
+    public VideosInformation createVideo(VideoCommand command, Integer authenticatedUserId) {
         if (command == null || command.title() == null || command.title().isBlank()
                 || command.url() == null || command.url().isBlank()
                 || command.duration() < 0) {
             throw new IllegalArgumentException("Video title, URL and a non-negative duration are required");
+        }
+        if (authenticatedUserId != null && !String.valueOf(authenticatedUserId).equals(command.author())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You do not own this channel");
+        }
+        if (authenticatedUserId != null && userRepository != null) {
+            User user = userRepository.findById(authenticatedUserId).orElse(null);
+            if (user == null || user.getChannel() == null) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You do not own this channel");
+            }
         }
         if (!Files.isDirectory(storeDirectory)) {
             throw new IllegalStateException(
@@ -307,8 +318,12 @@ public class VideoService {
         return value.asText();
     }
 
-    public VideosInformation getVideoStatistics(int user_id, int video_id) {
-        return null;
+    public VideosInformation getVideoStatistics(String video_id) {
+        Path metadataFile = storeDirectory.resolve(video_id + ".json");
+        if (!Files.isRegularFile(metadataFile)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Video not found");
+        }
+        return readVideoMetadata(metadataFile);
     }
 
     public VideoCreatorInformation getVideoCreator(String videoId) {

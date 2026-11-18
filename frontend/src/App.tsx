@@ -9,14 +9,23 @@ import type { User } from './types/channel';
 import { checkAuth, logout, setAuthenticatedUser, setChannel, useAuthStore } from './store/useAuthStore';
 import { CreateChannel } from './pages/CreateChannel';
 import { Header } from './components/Header/Header';
+import { VideoAnalytics } from './pages/VideoAnalytics';
 
 function getChannelUserId(pathname: string): string | null {
   const match = pathname.match(/^\/(?:channel|user)\/([^/]+)$/);
   return match ? decodeURIComponent(match[1]) : null;
 }
 
+function getAnalyticsVideoId(pathname: string): string | null {
+  const match = pathname.match(/^\/watch\/([^/]+)\/analytics$/);
+  return match ? decodeURIComponent(match[1]) : null;
+}
+
 function App() {
   const [selectedVideo, setSelectedVideo] = useState<Video | null>(null);
+  const [analyticsVideoId, setAnalyticsVideoId] = useState<string | null>(() =>
+    getAnalyticsVideoId(window.location.pathname)
+  );
   const [channelUserId, setChannelUserId] = useState<string | null>(() => getChannelUserId(window.location.pathname));
   const [isAuthRoute, setIsAuthRoute] = useState(() => window.location.pathname === '/auth');
   const [isCreateChannelRoute, setIsCreateChannelRoute] = useState(
@@ -30,6 +39,7 @@ function App() {
     const handlePopState = () => {
       const path = window.location.pathname;
       setSelectedVideo(null);
+      setAnalyticsVideoId(getAnalyticsVideoId(path));
       setChannelUserId(getChannelUserId(path));
       setIsAuthRoute(path === '/auth');
       setIsCreateChannelRoute(path === '/create-channel');
@@ -41,12 +51,21 @@ function App() {
   const selectVideo = (video: Video) => {
     window.history.pushState({}, '', `/watch/${encodeURIComponent(video.id)}`);
     setSelectedVideo(video);
+    setAnalyticsVideoId(null);
+    setChannelUserId(null);
+  };
+
+  const viewStatistics = (video: Video) => {
+    window.history.pushState({}, '', `/watch/${encodeURIComponent(video.id)}/analytics`);
+    setSelectedVideo(null);
+    setAnalyticsVideoId(video.id);
     setChannelUserId(null);
   };
 
   const goHome = () => {
     window.history.pushState({}, '', '/');
     setSelectedVideo(null);
+    setAnalyticsVideoId(null);
     setChannelUserId(null);
     setIsAuthRoute(false);
     setIsCreateChannelRoute(false);
@@ -55,6 +74,7 @@ function App() {
   const goAuth = () => {
     window.history.pushState({}, '', '/auth');
     setSelectedVideo(null);
+    setAnalyticsVideoId(null);
     setChannelUserId(null);
     setIsAuthRoute(true);
     setIsCreateChannelRoute(false);
@@ -64,6 +84,8 @@ function App() {
     setAuthenticatedUser(user);
     void checkAuth();
     window.history.pushState({}, '', '/');
+    setSelectedVideo(null);
+    setAnalyticsVideoId(null);
     setIsAuthRoute(false);
     setIsCreateChannelRoute(false);
     setChannelUserId(null);
@@ -71,6 +93,8 @@ function App() {
 
   const goCreateChannel = () => {
     window.history.pushState({}, '', '/create-channel');
+    setSelectedVideo(null);
+    setAnalyticsVideoId(null);
     setIsCreateChannelRoute(true);
     setIsAuthRoute(false);
     setChannelUserId(null);
@@ -78,6 +102,8 @@ function App() {
 
   const goMyChannel = () => {
     window.history.pushState({}, '', '/channel');
+    setSelectedVideo(null);
+    setAnalyticsVideoId(null);
     setIsCreateChannelRoute(false);
     setIsAuthRoute(false);
     setChannelUserId(auth.user?.user_id ?? null);
@@ -104,7 +130,9 @@ function App() {
           onCreateChannel={goCreateChannel}
         />
         {selectedVideo ? (
-          <VideoDetail video={selectedVideo} onBack={goHome} />
+          <VideoDetail video={selectedVideo} onBack={goHome} onViewStatistics={viewStatistics} />
+        ) : analyticsVideoId ? (
+          <VideoAnalytics videoId={analyticsVideoId} onBack={goHome} />
         ) : isAuthRoute ? (
           <Auth onAuthenticated={handleAuthenticated} onBack={goHome} />
         ) : isCreateChannelRoute ? (

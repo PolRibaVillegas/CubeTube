@@ -8,6 +8,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import jakarta.servlet.http.HttpSession;
 
 import java.util.List;
 
@@ -27,8 +28,13 @@ public class VideosController {
     }
 
     @PostMapping("")
-    public ResponseEntity<VideosInformation> createVideo(@RequestBody VideoCommand videoCommand) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(videoService.createVideo(videoCommand));
+    public ResponseEntity<VideosInformation> createVideo(@RequestBody VideoCommand videoCommand, HttpSession session) {
+        Integer userId = (Integer) session.getAttribute("userId");
+        if (userId == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(videoService.createVideo(videoCommand, userId));
     }
 
     @PostMapping(value = "/upload", consumes = "multipart/form-data")
@@ -37,17 +43,31 @@ public class VideosController {
             @RequestPart("title") String title,
             @RequestPart(value = "description", required = false) String description,
             @RequestPart("author") String author,
-            @RequestPart(value = "duration", required = false) String duration
+            @RequestPart(value = "duration", required = false) String duration,
+            HttpSession session
     ) {
+        Integer userId = (Integer) session.getAttribute("userId");
+        if (userId == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        if (!String.valueOf(userId).equals(author)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(videoService.uploadVideo(file, title, description, author, duration));
     }
 
     // 1. As a registered user, I want to view the statistics of one of my published videos
     @GetMapping("/{video_id}/statistics")
-    @ResponseStatus(HttpStatus.OK)
-    public VideosInformation getVideoStatistics(@RequestParam int user_id, @PathVariable int video_id) {
-        return videoService.getVideoStatistics(user_id, video_id);
+    public ResponseEntity<VideosInformation> getVideoStatistics(
+            @PathVariable("video_id") String video_id,
+            HttpSession session
+    ) {
+        Integer userId = (Integer) session.getAttribute("userId");
+        if (userId == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        return ResponseEntity.ok(videoService.getVideoStatistics(video_id));
     }
 
     @GetMapping("/{video_id}/creator")

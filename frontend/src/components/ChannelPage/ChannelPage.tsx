@@ -4,6 +4,7 @@ import { createVideo, uploadVideo, uploadVideoToChannel, useVideoStore } from '.
 import type { Channel, User } from '../../types/channel';
 import type { Video } from '../../types/video';
 import { getEnv } from '../../utils/Env';
+import { useAuthStore } from '../../store/useAuthStore';
 
 type Props = {
   userId: string;
@@ -12,6 +13,7 @@ type Props = {
 };
 
 export function ChannelPage({ userId, onVideoSelect, onBack }: Props) {
+  const auth = useAuthStore();
   const allVideos = useVideoStore();
   const [user, setUser] = useState<User | null>(null);
   const [channel, setChannel] = useState<Channel | null>(null);
@@ -70,9 +72,14 @@ export function ChannelPage({ userId, onVideoSelect, onBack }: Props) {
   const videoIds = new Set((channel.video_ids ?? []).map(String));
   const channelVideos = allVideos.videos.filter((video) => videoIds.has(video.id));
   const videosError = allVideos.error;
+  const canCreateVideo = auth.user?.username === user.username;
 
   async function handleUpload(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!canCreateVideo) {
+      setUploadError('No tienes permiso para subir vídeos a este canal.');
+      return;
+    }
     setUploadError(null);
     setIsUploading(true);
     try {
@@ -179,9 +186,11 @@ export function ChannelPage({ userId, onVideoSelect, onBack }: Props) {
             onChange={(event) => setDuration(event.target.value)}
           />
           {uploadError && <p role="alert">{uploadError}</p>}
-          <button type="submit" disabled={isUploading}>
-            {isUploading ? 'Subiendo...' : 'Subir vídeo'}
-          </button>
+          {canCreateVideo && (
+            <button type="submit" disabled={isUploading}>
+              {isUploading ? 'Subiendo...' : 'Subir vídeo'}
+            </button>
+          )}
         </form>
       </section>
     </main>

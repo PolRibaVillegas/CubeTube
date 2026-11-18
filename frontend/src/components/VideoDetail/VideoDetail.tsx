@@ -3,10 +3,12 @@ import { getEnv } from '../../utils/Env';
 import type { Comment } from '../../types/comment';
 import type { Video } from '../../types/video';
 import type { VideoCreator } from '../../types/videoCreator';
+import { useAuthStore } from '../../store/useAuthStore';
 
 type Props = {
   video: Video;
   onBack: () => void;
+  onViewStatistics?: (video: Video) => void;
 };
 
 function CommentItem({ comment, comments }: { comment: Comment; comments: Comment[] }) {
@@ -27,7 +29,8 @@ function CommentItem({ comment, comments }: { comment: Comment; comments: Commen
   );
 }
 
-export function VideoDetail({ video, onBack }: Props) {
+export function VideoDetail({ video, onBack, onViewStatistics }: Props) {
+  const auth = useAuthStore();
   const playerRef = useRef<HTMLVideoElement>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
@@ -195,6 +198,11 @@ export function VideoDetail({ video, onBack }: Props) {
           >
             {liked ? 'Quitar like' : 'Me gusta'} · {video.likes + (liked ? 1 : 0)}
           </button>
+          {auth.user && (
+            <button type="button" onClick={() => onViewStatistics?.(video)}>
+              View Statistics
+            </button>
+          )}
         </div>
       </section>
 
