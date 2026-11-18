@@ -2,19 +2,30 @@ import '@testing-library/jest-dom';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { ChannelPage } from './ChannelPage';
 import { createVideo, uploadVideo, useVideoStore } from '../../hooks/useVideoStore';
+import { useAuthStore } from '../../store/useAuthStore';
 
 jest.mock('../../hooks/useVideoStore', () => ({
   createVideo: jest.fn(),
   uploadVideo: jest.fn(),
   useVideoStore: jest.fn(),
 }));
+jest.mock('../../store/useAuthStore', () => ({
+  useAuthStore: jest.fn(),
+}));
 
 const mockedStore = jest.mocked(useVideoStore);
 const mockedCreateVideo = jest.mocked(createVideo);
 const mockedUploadVideo = jest.mocked(uploadVideo);
+const mockedAuthStore = jest.mocked(useAuthStore);
 
 beforeEach(() => {
   mockedStore.mockReturnValue({ videos: [], isLoading: false, error: null });
+  mockedAuthStore.mockReturnValue({
+    user: { user_id: '1', channel_id: '2', username: 'victor' },
+    channel: null,
+    isLoading: false,
+    error: null,
+  });
   mockedCreateVideo.mockResolvedValue({
     id: '4',
     title: 'Nuevo',
