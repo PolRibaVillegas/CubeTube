@@ -3,6 +3,12 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AvatarEditModal } from './AvatarEditModal';
 
+jest.mock('../utils/cropImage', () => ({
+  getCroppedImageFile: jest.fn(async () =>
+    new File(['cropped'], 'avatar.webp', { type: 'image/webp' })
+  ),
+}));
+
 describe('AvatarEditModal', () => {
   it('opens accessibly and validates file size and type', async () => {
     render(
@@ -44,5 +50,25 @@ describe('AvatarEditModal', () => {
     await user.click(screen.getByRole('button', { name: 'Guardar' }));
 
     expect(onSave).toHaveBeenCalledWith('https://example.com/avatar.png');
+  });
+
+  it('shows the circular cropper and slider for a local file', async () => {
+    const onSave = jest.fn(async () => undefined);
+    render(
+      <AvatarEditModal
+        isOpen
+        name="Ada Lovelace"
+        onClose={jest.fn()}
+        onSave={onSave}
+      />
+    );
+
+    const file = new File(['image'], 'avatar.png', { type: 'image/png' });
+    fireEvent.change(screen.getByLabelText('O selecciona una imagen'), {
+      target: { files: [file] },
+    });
+
+    expect(await screen.findByRole('slider', { name: 'Ajustar zoom de la imagen' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Área de recorte circular' })).toBeInTheDocument();
   });
 });

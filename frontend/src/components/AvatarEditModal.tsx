@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import Cropper, { type Area, type Point } from 'react-easy-crop';
+import { getCroppedImageFile } from '../utils/cropImage';
 
 type Props = {
   isOpen: boolean;
@@ -18,6 +20,10 @@ export function AvatarEditModal({ isOpen, name, currentUrl, onClose, onSave }: P
   const [preview, setPreview] = useState(currentUrl ?? '');
   const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [crop, setCrop] = useState<Point>({ x: 0, y: 0 });
+  const [zoom, setZoom] = useState(1);
+  const [croppedAreaPixels, setCroppedAreaPixels] = useState<Area | null>(null);
+  const [isImageLoading, setIsImageLoading] = useState(false);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -25,6 +31,9 @@ export function AvatarEditModal({ isOpen, name, currentUrl, onClose, onSave }: P
     setFile(null);
     setPreview(currentUrl ?? '');
     setError(null);
+    setCrop({ x: 0, y: 0 });
+    setZoom(1);
+    setCroppedAreaPixels(null);
     const frame = window.requestAnimationFrame(() => {
       dialogRef.current?.querySelector<HTMLInputElement>('input')?.focus();
     });
@@ -64,8 +73,11 @@ export function AvatarEditModal({ isOpen, name, currentUrl, onClose, onSave }: P
     }
     setFile(nextFile);
     setUrl('');
+    setIsImageLoading(true);
     const reader = new FileReader();
-    reader.onload = () => setPreview(typeof reader.result === 'string' ? reader.result : '');
+    reader.onload = () => {
+      setPreview(typeof reader.result === 'string' ? reader.result : '');
+    };
     reader.onerror = () => setError('No se ha podido leer la imagen seleccionada.');
     reader.readAsDataURL(nextFile);
   }
@@ -75,7 +87,16 @@ export function AvatarEditModal({ isOpen, name, currentUrl, onClose, onSave }: P
     setError(null);
     setIsSaving(true);
     try {
-      await onSave(file ?? url.trim());
+      if (file && preview) {
+        const croppedFile = await getCroppedImageFile(
+          preview,
+          croppedAreaPixels ?? { x: 0, y: 0, width: 512, height: 512 },
+          file.name
+        );
+        await onSave(croppedFile);
+      } else {
+        await onSave(file ?? url.trim());
+      }
       onClose();
     } catch (saveError: unknown) {
       setError(saveError instanceof Error ? saveError.message : 'No se ha podido guardar la foto.');
@@ -96,13 +117,54 @@ export function AvatarEditModal({ isOpen, name, currentUrl, onClose, onSave }: P
         aria-labelledby="avatar-modal-title"
       >
         <h2 id="avatar-modal-title">Editar foto de perfil</h2>
-        <div className="avatar-modal-preview">
-          {preview ? (
-            <img src={preview} alt={`Previsualización de ${name}`} />
-          ) : (
-            <span role="img" aria-label={`Previsualización de ${name}`}>Sin imagen</span>
-          )}
-        </div>
+        {file && preview ? (
+          <div className="avatar-crop-section">
+            <p id="avatar-crop-description">Recorta y ajusta tu imagen</p>
+            <div
+              className="avatar-cropper"
+              role="group"
+              aria-label="Área de recorte circular"
+              aria-describedby="avatar-crop-description"
+            >
+              {isImageLoading && <p role="status" className="avatar-crop-loading">Cargando imagen...</p>}
+              <Cropper
+                image={preview}
+                crop={crop}
+                zoom={zoom}
+                aspect={1}
+                cropShape="round"
+                showGrid={false}
+                onCropChange={setCrop}
+                onZoomChange={setZoom}
+                onCropComplete={(_, pixels) => setCroppedAreaPixels(pixels)}
+                onMediaLoaded={() => setIsImageLoading(false)}
+              />
+            </div>
+            <label htmlFor="avatar-zoom">Ajustar zoom</label>
+            <input
+              id="avatar-zoom"
+              className="avatar-zoom"
+              type="range"
+              min={1}
+              max={3}
+              step={0.05}
+              value={zoom}
+              aria-label="Ajustar zoom de la imagen"
+              aria-valuemin={1}
+              aria-valuemax={3}
+              aria-valuenow={zoom}
+              onChange={(event) => setZoom(Number(event.target.value))}
+            />
+          </div>
+        ) : (
+          <div className="avatar-modal-preview">
+            {preview ? (
+              <img src={preview} alt={`Previsualización de ${name}`} />
+            ) : (
+              <span role="img" aria-label={`Previsualización de ${name}`}>Sin imagen</span>
+            )}
+          </div>
+        )}
         <form onSubmit={(event) => void submit(event)}>
           <label htmlFor="avatar-modal-url">URL de la foto</label>
           <input
