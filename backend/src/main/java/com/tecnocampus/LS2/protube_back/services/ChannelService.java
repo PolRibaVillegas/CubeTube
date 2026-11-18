@@ -10,6 +10,7 @@ import com.tecnocampus.LS2.protube_back.services.mapper.ChannelMapper;
 import com.tecnocampus.LS2.protube_back.services.mapper.UserMapper;
 import com.tecnocampus.LS2.protube_back.services.outputDTO.ChannelInformation;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class ChannelService {
@@ -27,6 +28,30 @@ public class ChannelService {
         return channelRepository.findById(channelId)
                 .map(ChannelMapper::outputToInformation)
                 .orElse(null);
+    }
+
+    @Transactional
+    public ChannelInformation createChannel(int userId, ChannelCommand command) {
+        User user = userRepository.findById(userId).orElse(null);
+        if (user == null || user.getChannel() != null || command == null
+                || command.channel_name() == null || command.channel_name().isBlank()) {
+            return null;
+        }
+        Channel channel = ChannelMapper.inputToDomain(command);
+        user.setChannel(channel);
+        userRepository.save(user);
+        return ChannelMapper.outputToInformation(channel);
+    }
+
+    public ChannelInformation getChannelForUser(int userId) {
+        User user = userRepository.findById(userId).orElse(null);
+        return user == null || user.getChannel() == null
+                ? null : ChannelMapper.outputToInformation(user.getChannel());
+    }
+
+    public boolean ownsChannel(int userId, int channelId) {
+        User user = userRepository.findById(userId).orElse(null);
+        return user != null && user.getChannel() != null && user.getChannel().getChannel_id() == channelId;
     }
 
     public ChannelInformation change_name(int channel_id, String new_name) {

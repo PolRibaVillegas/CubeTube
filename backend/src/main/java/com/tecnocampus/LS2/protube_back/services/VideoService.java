@@ -2,20 +2,26 @@ package com.tecnocampus.LS2.protube_back.services;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.tecnocampus.LS2.protube_back.domain.Channel;
 import com.tecnocampus.LS2.protube_back.domain.User;
 import com.tecnocampus.LS2.protube_back.persistance.UserRepository;
 import com.tecnocampus.LS2.protube_back.services.outputDTO.VideosInformation;
 import com.tecnocampus.LS2.protube_back.services.outputDTO.VideoCreatorInformation;
+import com.tecnocampus.LS2.protube_back.services.inputDTO.VideoCommand;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Locale;
 import java.util.List;
 import java.util.stream.Stream;
 
@@ -66,6 +72,218 @@ public class VideoService {
         }
     }
 
+    public VideosInformation createVideo(VideoCommand command, Integer authenticatedUserId) {
+        if (command == null || command.title() == null || command.title().isBlank()
+                || command.url() == null || command.url().isBlank()
+                || command.duration() < 0) {
+            throw new IllegalArgumentException("Video title, URL and a non-negative duration are required");
+        }
+        if (authenticatedUserId != null && !String.valueOf(authenticatedUserId).equals(command.author())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You do not own this channel");
+        }
+        if (authenticatedUserId != null && userRepository != null) {
+            User user = userRepository.findById(authenticatedUserId).orElse(null);
+            if (user == null || user.getChannel() == null) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You do not own this channel");
+            }
+        }
+        if (!Files.isDirectory(storeDirectory)) {
+            throw new IllegalStateException(
+                    "Video store directory does not exist or is not a directory: " + storeDirectory
+            );
+        }
+
+        String id = nextVideoId();
+        Path metadataFile = storeDirectory.resolve(id + ".json");
+        ObjectNode metadata = objectMapper.createObjectNode();
+        metadata.put("id", id);
+        metadata.put("title", command.title());
+        metadata.put("duration", command.duration());
+        metadata.put("url", command.url());
+        metadata.put("author", command.author() == null ? "" : command.author());
+        ObjectNode meta = metadata.putObject("meta");
+        meta.put("description", command.description() == null ? "" : command.description());
+        meta.put("view_count", 0);
+        meta.put("like_count", 0);
+
+        try {
+            objectMapper.writeValue(metadataFile.toFile(), metadata);
+            addVideoToAuthor(command.author(), id);
+        } catch (IOException exception) {
+            throw new IllegalStateException("Unable to save video metadata", exception);
+        }
+
+        return new VideosInformation(
+                id,
+                command.title(),
+                command.description() == null ? "" : command.description(),
+                command.url(),
+                command.duration(),
+                0,
+                0
+        );
+    }
+
+    public VideosInformation uploadVideo(
+            MultipartFile file,
+            String title,
+            String description,
+            String author,
+            String durationText
+    ) {
+        if (file == null || file.isEmpty()) {
+            throw new IllegalArgumentException("A video file is required");
+        }
+        if (title == null || title.isBlank()) {
+            throw new IllegalArgumentException("Video title is required");
+        }
+        if (!Files.isDirectory(storeDirectory)) {
+            throw new IllegalStateException(
+                    "Video store directory does not exist or is not a directory: " + storeDirectory
+            );
+        }
+
+        validateUploadAuthor(author);
+        String extension = supportedExtension(file);
+        String id = nextVideoId();
+        Path mediaFile = storeDirectory.resolve(id + extension);
+        Path metadataFile = storeDirectory.resolve(id + ".json");
+        double duration = parseDuration(durationText);
+        String mediaUrl = "/media/" + mediaFile.getFileName();
+
+        try {
+            file.transferTo(mediaFile);
+            writeMetadata(metadataFile, id, title, description, mediaUrl, duration, author);
+            addVideoToAuthor(author, id);
+            return new VideosInformation(id, title, description == null ? "" : description, mediaUrl, duration, 0, 0);
+        } catch (IOException | RuntimeException exception) {
+            try {
+                Files.deleteIfExists(mediaFile);
+                Files.deleteIfExists(metadataFile);
+            } catch (IOException cleanupException) {
+                LOG.warn("Unable to clean up failed video upload {}", id, cleanupException);
+            }
+            if (exception instanceof IllegalArgumentException illegalArgumentException) {
+                throw illegalArgumentException;
+            }
+            throw new IllegalStateException("Unable to save uploaded video", exception);
+        }
+    }
+
+    private String supportedExtension(MultipartFile file) {
+        String originalFilename = file.getOriginalFilename();
+        String extension = "";
+        if (originalFilename != null) {
+            int dot = originalFilename.lastIndexOf('.');
+            if (dot >= 0) {
+                extension = originalFilename.substring(dot).toLowerCase(Locale.ROOT);
+            }
+        }
+        if (!List.of(".mp4", ".webm", ".ogg", ".mov").contains(extension)) {
+            throw new IllegalArgumentException("Unsupported video format. Use mp4, webm, ogg or mov");
+        }
+        return extension;
+    }
+
+    private double parseDuration(String durationText) {
+        if (durationText == null || durationText.isBlank()) {
+            return 0;
+        }
+        try {
+            double duration = Double.parseDouble(durationText);
+            if (duration < 0 || Double.isNaN(duration) || Double.isInfinite(duration)) {
+                throw new NumberFormatException();
+            }
+            return duration;
+        } catch (NumberFormatException exception) {
+            throw new IllegalArgumentException("Video duration must be a non-negative number", exception);
+        }
+    }
+
+    private void writeMetadata(
+            Path metadataFile,
+            String id,
+            String title,
+            String description,
+            String url,
+            double duration,
+            String author
+    ) throws IOException {
+        ObjectNode metadata = objectMapper.createObjectNode();
+        metadata.put("id", id);
+        metadata.put("title", title);
+        metadata.put("duration", duration);
+        metadata.put("url", url);
+        metadata.put("author", author == null ? "" : author);
+        ObjectNode meta = metadata.putObject("meta");
+        meta.put("description", description == null ? "" : description);
+        meta.put("view_count", 0);
+        meta.put("like_count", 0);
+        metadata.put("user", resolveAuthorName(author));
+        objectMapper.writeValue(metadataFile.toFile(), metadata);
+    }
+
+    private void validateUploadAuthor(String author) {
+        if (author == null || author.isBlank()) {
+            throw new IllegalArgumentException("An author is required");
+        }
+        if (userRepository == null) {
+            return;
+        }
+        try {
+            User user = userRepository.findById(Integer.parseInt(author)).orElse(null);
+            if (user == null || user.getChannel() == null) {
+                throw new IllegalArgumentException("The author must be a registered user with a channel");
+            }
+        } catch (NumberFormatException exception) {
+            throw new IllegalArgumentException("The author must be a registered user", exception);
+        }
+    }
+
+    private String resolveAuthorName(String author) {
+        if (userRepository == null || author == null || author.isBlank()) {
+            return author == null ? "" : author;
+        }
+        try {
+            User user = userRepository.findById(Integer.parseInt(author)).orElse(null);
+            return user == null ? author : user.getUsername();
+        } catch (NumberFormatException exception) {
+            return author;
+        }
+    }
+
+    private String nextVideoId() {
+        int nextId = getVideos().stream()
+                .map(VideosInformation::video_id)
+                .mapToInt(this::parseVideoId)
+                .max()
+                .orElse(-1) + 1;
+        return String.valueOf(nextId);
+    }
+
+    private int parseVideoId(String id) {
+        try {
+            return Integer.parseInt(id);
+        } catch (NumberFormatException exception) {
+            return -1;
+        }
+    }
+
+    private void addVideoToAuthor(String author, String videoId) {
+        if (userRepository == null || author == null || author.isBlank()) {
+            return;
+        }
+        try {
+            User user = userRepository.findById(Integer.parseInt(author)).orElse(null);
+            if (user != null && user.getChannel() != null) {
+                user.AddNewVideo(Integer.parseInt(videoId));
+                userRepository.save(user);
+            }
+        } catch (NumberFormatException exception) {
+            LOG.warn("Video author is not a numeric user id: {}", author);
+        }
+    }
+
     private VideosInformation readVideoMetadata(Path metadataFile) {
         try {
             JsonNode metadata = objectMapper.readTree(metadataFile.toFile());
@@ -76,7 +294,7 @@ public class VideoService {
                     id,
                     requiredText(metadata, "title", metadataFile),
                     meta.path("description").asText(""),
-                    "/media/" + id + ".mp4",
+                    metadata.path("url").asText("/media/" + id + ".mp4"),
                     metadata.path("duration").asDouble(0),
                     meta.path("view_count").asInt(0),
                     meta.path("like_count").asInt(0)
@@ -100,8 +318,12 @@ public class VideoService {
         return value.asText();
     }
 
-    public VideosInformation getVideoStatistics(int user_id, int video_id) {
-        return null;
+    public VideosInformation getVideoStatistics(String video_id) {
+        Path metadataFile = storeDirectory.resolve(video_id + ".json");
+        if (!Files.isRegularFile(metadataFile)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Video not found");
+        }
+        return readVideoMetadata(metadataFile);
     }
 
     public VideoCreatorInformation getVideoCreator(String videoId) {

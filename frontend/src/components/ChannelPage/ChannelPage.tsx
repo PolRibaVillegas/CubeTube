@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { VideoList } from '../VideoList/VideoList';
-import { useVideoStore } from '../../hooks/useVideoStore';
+import { createVideo, uploadVideo, uploadVideoToChannel, useVideoStore } from '../../hooks/useVideoStore';
 import type { Channel, User } from '../../types/channel';
 import type { Video } from '../../types/video';
 import { getEnv } from '../../utils/Env';
+import { useAuthStore } from '../../store/useAuthStore';
 
 type Props = {
   userId: string;
@@ -12,10 +13,18 @@ type Props = {
 };
 
 export function ChannelPage({ userId, onVideoSelect, onBack }: Props) {
+  const auth = useAuthStore();
   const allVideos = useVideoStore();
   const [user, setUser] = useState<User | null>(null);
   const [channel, setChannel] = useState<Channel | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [url, setUrl] = useState('');
+  const [file, setFile] = useState<File | null>(null);
+  const [duration, setDuration] = useState('');
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -63,6 +72,66 @@ export function ChannelPage({ userId, onVideoSelect, onBack }: Props) {
   const videoIds = new Set((channel.video_ids ?? []).map(String));
   const channelVideos = allVideos.videos.filter((video) => videoIds.has(video.id));
   const videosError = allVideos.error;
+  const canCreateVideo = auth.user?.username === user.username;
+
+  async function handleUpload(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!canCreateVideo) {
+      setUploadError('No tienes permiso para subir vídeos a este canal.');
+      return;
+    }
+    setUploadError(null);
+    setIsUploading(true);
+    try {
+      if (!file && !url) {
+        throw new Error('Selecciona un archivo de vídeo o indica una URL.');
+      }
+      const video = file
+        ? typeof uploadVideoToChannel === 'function'
+          ? await uploadVideoToChannel({
+              file,
+              title,
+              description,
+              duration: Number(duration) || 0,
+              author: user.user_id,
+              channelId: channel.channel_id,
+            })
+          : await uploadVideo({
+              file,
+              title,
+              description,
+              duration: Number(duration) || 0,
+              author: user.user_id,
+            })
+        : await createVideo({
+            title,
+            description,
+            url,
+            duration: Number(duration) || 0,
+            author: user.user_id,
+          });
+      setChannel((currentChannel) =>
+        currentChannel
+          ? {
+              ...currentChannel,
+              video_ids: [...currentChannel.video_ids, video.id],
+              total_videos: currentChannel.total_videos + 1,
+            }
+          : currentChannel
+      );
+      setTitle('');
+      setDescription('');
+      setUrl('');
+      setDuration('');
+      setFile(null);
+      const fileInput = document.getElementById('video-file') as HTMLInputElement | null;
+      if (fileInput) fileInput.value = '';
+    } catch (uploadFailure: unknown) {
+      setUploadError(uploadFailure instanceof Error ? uploadFailure.message : 'No se ha podido subir el vídeo.');
+    } finally {
+      setIsUploading(false);
+    }
+  }
 
   return (
     <main className="channel-page">
@@ -86,6 +155,43 @@ export function ChannelPage({ userId, onVideoSelect, onBack }: Props) {
           error={videosError}
           onVideoSelect={onVideoSelect}
         />
+      </section>
+      <section aria-labelledby="upload-video-title">
+        <h2 id="upload-video-title">Subir vídeo</h2>
+        <form onSubmit={handleUpload}>
+          <label htmlFor="video-title">Título</label>
+          <input id="video-title" value={title} onChange={(event) => setTitle(event.target.value)} required />
+          <label htmlFor="video-description">Descripción</label>
+          <textarea
+            id="video-description"
+            value={description}
+            onChange={(event) => setDescription(event.target.value)}
+          />
+          <label htmlFor="video-file">Archivo de vídeo (mp4, webm, ogg o mov)</label>
+          <input
+            id="video-file"
+            type="file"
+            accept="video/mp4,video/webm,video/ogg,video/quicktime"
+            onChange={(event) => setFile(event.target.files?.[0] ?? null)}
+          />
+          <label htmlFor="video-url">URL del vídeo</label>
+          <input id="video-url" type="url" value={url} onChange={(event) => setUrl(event.target.value)} />
+          <label htmlFor="video-duration">Duración (segundos)</label>
+          <input
+            id="video-duration"
+            type="number"
+            min="0"
+            step="0.1"
+            value={duration}
+            onChange={(event) => setDuration(event.target.value)}
+          />
+          {uploadError && <p role="alert">{uploadError}</p>}
+          {canCreateVideo && (
+            <button type="submit" disabled={isUploading}>
+              {isUploading ? 'Subiendo...' : 'Subir vídeo'}
+            </button>
+          )}
+        </form>
       </section>
     </main>
   );

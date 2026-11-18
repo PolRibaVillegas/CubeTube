@@ -6,15 +6,14 @@ import com.tecnocampus.LS2.protube_back.services.outputDTO.UserInformation;
 
 public class UserMapper {
     public static User inputToDomain(UserCommand userCommand) {
-        return new User(userCommand.username(), userCommand.email(), userCommand.password());
+        return new User(userCommand.username(), userCommand.password(), userCommand.email());
     }
 
     public static UserInformation outputToInformation(User user) {
         return new UserInformation(
                 String.valueOf(user.getUser_id()),
-                String.valueOf(user.getChannel().getChannel_id()),
+                user.getChannel() == null ? null : String.valueOf(user.getChannel().getChannel_id()),
                 user.getUsername(),
-                user.getPassword(),
                 user.getEmail()
         );
     }

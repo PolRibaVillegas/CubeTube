@@ -1,12 +1,14 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { getEnv } from '../../utils/Env';
 import type { Comment } from '../../types/comment';
 import type { Video } from '../../types/video';
 import type { VideoCreator } from '../../types/videoCreator';
+import { useAuthStore } from '../../store/useAuthStore';
 
 type Props = {
   video: Video;
   onBack: () => void;
+  onViewStatistics?: (video: Video) => void;
 };
 
 function CommentItem({ comment, comments }: { comment: Comment; comments: Comment[] }) {
@@ -30,7 +32,13 @@ function CommentItem({ comment, comments }: { comment: Comment; comments: Commen
   );
 }
 
-export function VideoDetail({ video, onBack }: Props) {
+export function VideoDetail({ video, onBack, onViewStatistics }: Props) {
+  const auth = useAuthStore();
+  const playerRef = useRef<HTMLVideoElement>(null);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [isMuted, setIsMuted] = useState(false);
+  const [volume, setVolume] = useState(1);
+  const [progress, setProgress] = useState(0);
   const [liked, setLiked] = useState(false);
   const [subscribed, setSubscribed] = useState(false);
   const [comments, setComments] = useState<Comment[]>([]);
@@ -80,6 +88,34 @@ export function VideoDetail({ video, onBack }: Props) {
 
   const rootComments = useMemo(() => comments.filter((comment) => comment.father_comment_id === -1), [comments]);
 
+  const togglePlay = () => {
+    const player = playerRef.current;
+    if (!player) return;
+    if (player.paused) {
+      void player.play();
+      setIsPlaying(true);
+    } else {
+      player.pause();
+      setIsPlaying(false);
+    }
+  };
+
+  const changeVolume = (nextVolume: number) => {
+    const player = playerRef.current;
+    setVolume(nextVolume);
+    setIsMuted(nextVolume === 0);
+    if (player) {
+      player.volume = nextVolume;
+      player.muted = nextVolume === 0;
+    }
+  };
+
+  const changeProgress = (nextProgress: number) => {
+    const player = playerRef.current;
+    setProgress(nextProgress);
+    if (player && player.duration) player.currentTime = (nextProgress / 100) * player.duration;
+  };
+
   return (
     <main className="video-detail">
       <button type="button" className="back-button" onClick={onBack}>
@@ -121,6 +157,11 @@ export function VideoDetail({ video, onBack }: Props) {
             <span aria-hidden="true">{liked ? '♥' : '♡'}</span>
             <span>{video.likes + (liked ? 1 : 0)}</span>
           </button>
+          {auth.user && (
+            <button type="button" onClick={() => onViewStatistics?.(video)}>
+              View Statistics
+            </button>
+          )}
         </div>
       </section>
 

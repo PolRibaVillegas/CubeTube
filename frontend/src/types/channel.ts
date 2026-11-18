@@ -1,7 +1,8 @@
 export interface User {
   user_id: string;
-  channel_id: string;
+  channel_id: string | null;
   username: string;
+  email?: string;
 }
 
 export interface Channel {
