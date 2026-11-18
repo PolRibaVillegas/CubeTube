@@ -32,36 +32,40 @@ Configuration instructions for GitHub Copilot when generating, modifying, or tes
 
 ## 2. Essential Commands
 
-- **Dev Server**: `npm run dev` *(starts Vite dev server at http://localhost:5173)*
-- **Build**: `npm run build` *(runs TypeScript compilation and Vite build)*
-- **Lint**: `npm run lint` *(runs ESLint check)*
-- **Run Component/Integration Tests**: `npm test` *(runs Jest)*
+- **Dev Server**: `npm run dev` _(starts Vite dev server at http://localhost:5173)_
+- **Build**: `npm run build` _(runs TypeScript compilation and Vite build)_
+- **Lint**: `npm run lint` _(runs ESLint check)_
+- **Run Component/Integration Tests**: `npm test` _(runs Jest)_
 - **Coverage Report**: `npx jest --coverage`
-- **Run E2E Tests**: `npm run e2e` *(runs Playwright tests)*
-- **Run E2E UI Mode**: `npm run e2e:ui` *(opens Playwright interactive UI)*
+- **Run E2E Tests**: `npm run e2e` _(runs Playwright tests)_
+- **Run E2E UI Mode**: `npm run e2e:ui` _(opens Playwright interactive UI)_
 
 ---
 
 ## 3. Frontend Code Conventions
 
 ### Component Construction
+
 - Write functional components returning TSX, exported as named or default functions.
 - Name component files and functions in **PascalCase** (`SearchForm.tsx`, `VideoList.tsx`).
 - Define explicit TypeScript prop types using `type Props = { ... }`.
 - Use React Router's `<Link>` and `<Outlet>` for navigation and layouts; avoid full page reloads.
 
 ### State & Hooks
+
 - Use `useState` for local component state.
 - Keep state as low in the component tree as possible; lift state up only when multiple sibling components require it.
 - Use `useEffect` for side-effects (e.g., API calls via `fetch`). Always specify a valid dependency array (`[]` for initial mount). Never update state that is also a dependency.
 - Extract complex or reusable stateful logic into **custom hooks** named with the `use` prefix (e.g., `useRates`).
 
 ### Forms & Accessibility
+
 - Build controlled inputs with `value` bound to state and `onChange` updating state.
 - Use `<form onSubmit={handleSubmit}>` with `e.preventDefault()` to prevent page refresh.
 - Always wrap or link inputs with `<label htmlFor="field-id">` for accessibility and user-centric testing.
 
 ### Backend Integration
+
 - Place all TypeScript interfaces representing Spring Boot DTOs in `src/types/`.
 - Do NOT alter Java backend code, entities, or controllers when building frontend components.
 
@@ -72,6 +76,7 @@ Configuration instructions for GitHub Copilot when generating, modifying, or tes
 Follow the **Testing Trophy** approach (Testing Library + Jest for Integration, Playwright for E2E).
 
 ### Component & Integration Testing (Jest + Testing Library)
+
 - **Test like a user**: Assert on what the user sees and does, not on internal state, props, or implementation details.
 - **Query Priority**:
   1. `getByRole` (e.g., `getByRole('button', { name: 'Submit' })`) — **First Choice**
@@ -83,6 +88,7 @@ Follow the **Testing Trophy** approach (Testing Library + Jest for Integration, 
 - **HTTP Mocking**: Intercept API requests using **MSW** (`msw/node`) with `http.get` / `http.post` and `HttpResponse.json()`. Do NOT manually mock global `fetch`.
 
 ### E2E Testing (Playwright)
+
 - Place E2E tests in `e2e/` with filenames ending in `.e2e.ts`.
 - Use `page.goto('/')`, `page.getByRole(...)`, `expect(page).toHaveURL(...)`, and `expect(page).toHaveScreenshot()`.
 - Always `await` all Playwright asynchronous locator and page calls.

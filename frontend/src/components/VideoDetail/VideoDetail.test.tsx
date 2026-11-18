@@ -26,12 +26,13 @@ describe('VideoDetail', () => {
     jest.restoreAllMocks();
   });
 
-  it('shows player actions and updates like and subscription state', async () => {
+  it('uses native video controls and updates like and subscription state', async () => {
     const user = userEvent.setup();
     render(<VideoDetail video={video} onBack={jest.fn()} />);
 
     expect(screen.getByRole('heading', { name: 'Un vídeo' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Reproducir vídeo' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Me gusta' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Un vídeo', { selector: 'video' })).toHaveAttribute('controls');
     await user.click(screen.getByRole('button', { name: 'Me gusta' }));
     await user.click(screen.getByRole('button', { name: 'Suscribirse' }));
 
