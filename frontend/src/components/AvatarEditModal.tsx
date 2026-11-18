@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import Cropper, { type Area, type Point } from 'react-easy-crop';
 import { getCroppedImageFile } from '../utils/cropImage';
+import { StyledFileInput } from './StyledFileInput';
 
 type Props = {
   isOpen: boolean;
@@ -179,11 +180,11 @@ export function AvatarEditModal({ isOpen, name, currentUrl, onClose, onSave }: P
             }}
             placeholder="https://..."
           />
-          <label htmlFor="avatar-modal-file">O selecciona una imagen</label>
-          <input
+          <StyledFileInput
             id="avatar-modal-file"
-            type="file"
             accept="image/png,image/jpeg,image/webp"
+            label="Seleccionar archivo de avatar"
+            selectedName={file?.name}
             onChange={selectFile}
           />
           {error && <p role="alert">{error}</p>}

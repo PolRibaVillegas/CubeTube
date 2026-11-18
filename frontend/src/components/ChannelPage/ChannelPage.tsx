@@ -7,6 +7,7 @@ import { getEnv } from '../../utils/Env';
 import { useAuthStore } from '../../store/useAuthStore';
 import { Avatar } from '../Avatar';
 import { AvatarEditModal } from '../AvatarEditModal';
+import { StyledFileInput } from '../StyledFileInput';
 
 type Props = {
   userId: string;
@@ -254,8 +255,7 @@ export function ChannelPage({ userId, onVideoSelect, onBack }: Props) {
           onSave={saveAvatar}
         />
       )}
-      <section aria-labelledby="channel-videos-title">
-        <h2 id="channel-videos-title">Vídeos de {user.username}</h2>
+      <section aria-label={`Vídeos de ${user.username}`}>
         <VideoList
           videos={channelVideos}
           isLoading={allVideos.isLoading}
@@ -265,33 +265,46 @@ export function ChannelPage({ userId, onVideoSelect, onBack }: Props) {
       </section>
       <section aria-labelledby="upload-video-title">
         <h2 id="upload-video-title">Subir vídeo</h2>
-        <form onSubmit={handleUpload}>
-          <label htmlFor="video-title">Título</label>
-          <input id="video-title" value={title} onChange={(event) => setTitle(event.target.value)} required />
-          <label htmlFor="video-description">Descripción</label>
-          <textarea
-            id="video-description"
-            value={description}
-            onChange={(event) => setDescription(event.target.value)}
-          />
-          <label htmlFor="video-file">Archivo de vídeo (mp4, webm, ogg o mov)</label>
-          <input
-            id="video-file"
-            type="file"
-            accept="video/mp4,video/webm,video/ogg,video/quicktime"
-            onChange={(event) => setFile(event.target.files?.[0] ?? null)}
-          />
-          <label htmlFor="video-url">URL del vídeo</label>
-          <input id="video-url" type="url" value={url} onChange={(event) => setUrl(event.target.value)} />
-          <label htmlFor="video-duration">Duración (segundos)</label>
-          <input
-            id="video-duration"
-            type="number"
-            min="0"
-            step="0.1"
-            value={duration}
-            onChange={(event) => setDuration(event.target.value)}
-          />
+        <form className="video-upload-form" onSubmit={handleUpload}>
+          <div className="video-upload-grid">
+            <div className="form-field">
+              <label htmlFor="video-title">Título</label>
+              <input id="video-title" value={title} onChange={(event) => setTitle(event.target.value)} required />
+            </div>
+            <div className="form-field form-field-description">
+              <label htmlFor="video-description">Descripción</label>
+              <textarea
+                id="video-description"
+                rows={4}
+                value={description}
+                onChange={(event) => setDescription(event.target.value)}
+              />
+            </div>
+            <div className="form-field">
+              <StyledFileInput
+                id="video-file"
+                accept="video/mp4,video/webm,video/ogg,video/quicktime"
+                label="Seleccionar archivo de vídeo"
+                selectedName={file?.name}
+                onChange={(event) => setFile(event.target.files?.[0] ?? null)}
+              />
+            </div>
+            <div className="form-field">
+              <label htmlFor="video-url">URL del vídeo</label>
+              <input id="video-url" type="url" value={url} onChange={(event) => setUrl(event.target.value)} />
+            </div>
+            <div className="form-field">
+              <label htmlFor="video-duration">Duración (segundos)</label>
+              <input
+                id="video-duration"
+                type="number"
+                min="0"
+                step="0.1"
+                value={duration}
+                onChange={(event) => setDuration(event.target.value)}
+              />
+            </div>
+          </div>
           {uploadError && <p role="alert">{uploadError}</p>}
           {canCreateVideo && (
             <button type="submit" disabled={isUploading}>

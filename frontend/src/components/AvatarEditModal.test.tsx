@@ -23,7 +23,7 @@ describe('AvatarEditModal', () => {
     expect(screen.getByRole('dialog', { name: 'Editar foto de perfil' })).toBeInTheDocument();
     await waitFor(() => expect(screen.getByLabelText('URL de la foto')).toHaveFocus());
 
-    const fileInput = screen.getByLabelText('O selecciona una imagen');
+    const fileInput = screen.getByLabelText(/seleccionar archivo de avatar/i);
     const invalidFile = new File(['text'], 'avatar.txt', { type: 'text/plain' });
     fireEvent.change(fileInput, { target: { files: [invalidFile] } });
 
@@ -52,6 +52,24 @@ describe('AvatarEditModal', () => {
     expect(onSave).toHaveBeenCalledWith('https://example.com/avatar.png');
   });
 
+  it('shows the selected avatar file name', () => {
+    render(
+      <AvatarEditModal
+        isOpen
+        name="Ada Lovelace"
+        onClose={jest.fn()}
+        onSave={jest.fn(async () => undefined)}
+      />
+    );
+
+    const file = new File(['image'], 'profile-photo.png', { type: 'image/png' });
+    fireEvent.change(screen.getByLabelText(/seleccionar archivo de avatar/i), {
+      target: { files: [file] },
+    });
+
+    expect(screen.getByText(/Archivo seleccionado: profile-photo.png/i)).toBeInTheDocument();
+  });
+
   it('shows the circular cropper and slider for a local file', async () => {
     const onSave = jest.fn(async () => undefined);
     render(
@@ -64,7 +82,7 @@ describe('AvatarEditModal', () => {
     );
 
     const file = new File(['image'], 'avatar.png', { type: 'image/png' });
-    fireEvent.change(screen.getByLabelText('O selecciona una imagen'), {
+    fireEvent.change(screen.getByLabelText(/seleccionar archivo de avatar/i), {
       target: { files: [file] },
     });
 

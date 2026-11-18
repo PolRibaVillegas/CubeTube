@@ -29,22 +29,41 @@ export function CreateChannel({ onCreated, onBack }: Props) {
 
   return (
     <main className="channel-page">
-      <button type="button" onClick={onBack}>
-        Volver
+      <button type="button" className="back-button" onClick={onBack}>
+        ← Volver
       </button>
-      <h1>Crear canal</h1>
-      <form onSubmit={handleSubmit}>
-        <label htmlFor="channel-name">Nombre del canal</label>
-        <input id="channel-name" value={name} onChange={(event) => setName(event.target.value)} required />
-        <label htmlFor="channel-description">Descripción</label>
-        <textarea
-          id="channel-description"
-          value={description}
-          onChange={(event) => setDescription(event.target.value)}
-        />
-        {error && <p role="alert">{error}</p>}
-        <button type="submit">Crear canal</button>
-      </form>
+      <section className="create-channel-card" aria-labelledby="create-channel-title">
+        <h1 id="create-channel-title">Crear canal</h1>
+        <p className="create-channel-subtitle">Define la identidad principal de tu canal.</p>
+        <form className="create-channel-form" onSubmit={handleSubmit}>
+          <div className="form-field">
+            <label htmlFor="channel-name">Nombre del canal</label>
+            <input
+              id="channel-name"
+              name="channelName"
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              placeholder="Ej. Mi canal de tecnología"
+              required
+            />
+          </div>
+          <div className="form-field form-field-description">
+            <label htmlFor="channel-description">Descripción</label>
+            <textarea
+              id="channel-description"
+              name="channelDescription"
+              rows={5}
+              value={description}
+              onChange={(event) => setDescription(event.target.value)}
+              placeholder="Cuéntale a la comunidad de qué trata tu canal"
+            />
+          </div>
+          {error && <p role="alert">{error}</p>}
+          <button type="submit" className="create-channel-submit">
+            Crear canal
+          </button>
+        </form>
+      </section>
     </main>
   );
 }

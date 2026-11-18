@@ -63,6 +63,52 @@ input:focus-visible {
   color: #ffffff; /* Cambiado a blanco para visibilidad */
 }
 
+.App-header > nav[aria-label="Navegación principal"] {
+  width: min(100%, 1120px);
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.nav-action {
+  min-height: 2.5rem;
+  padding: 0.55rem 1rem;
+  border-radius: 0.5rem;
+  cursor: pointer;
+  font-weight: 750;
+  transition:
+    background 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease,
+    transform 160ms ease;
+}
+
+.nav-action:hover {
+  transform: translateY(-1px);
+}
+
+.nav-action-secondary {
+  border: 1px solid var(--border);
+  color: #ffffff;
+  background: transparent;
+}
+
+.nav-action-secondary:hover {
+  border-color: var(--electric-blue-bright);
+  background: var(--surface-raised);
+}
+
+.nav-action-primary {
+  border: 1px solid var(--electric-blue);
+  color: #07111a;
+  background: var(--electric-blue-bright);
+}
+
+.nav-action-primary:hover {
+  background: #bdd7f2;
+}
+
 .App-logo {
   width: min(220px, 42vw);
   height: auto;
@@ -509,6 +555,236 @@ p {
   margin-bottom: 1rem;
 }
 
+.create-channel-card {
+  width: 100%;
+  max-width: 42rem;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border: 1px solid var(--border);
+  border-radius: 0.8rem;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.create-channel-card h1 {
+  margin: 0;
+  color: var(--yellow);
+}
+
+.create-channel-subtitle {
+  margin: 0.35rem 0 1.5rem;
+  color: var(--text-muted);
+}
+
+.create-channel-form {
+  display: grid;
+  gap: 1.15rem;
+  width: 100%;
+}
+
+.create-channel-form .form-field {
+  width: 100%;
+}
+
+.create-channel-submit {
+  width: fit-content;
+  min-height: 2.75rem;
+  padding: 0.65rem 1.25rem;
+  border: 1px solid var(--electric-blue);
+  border-radius: 0.5rem;
+  color: #07111a;
+  background: var(--electric-blue-bright);
+  cursor: pointer;
+  font-weight: 800;
+  transition:
+    background 160ms ease,
+    transform 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.create-channel-submit:hover {
+  background: #bdd7f2;
+  box-shadow: 0 8px 24px rgba(104, 151, 187, 0.22);
+  transform: translateY(-1px);
+}
+
+.create-channel-submit:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.back-button {
+  border: 1px solid var(--border);
+  color: #ffffff;
+  background: transparent;
+  transition:
+    background 160ms ease,
+    border-color 160ms ease,
+    transform 160ms ease;
+}
+
+.back-button:hover {
+  border-color: var(--electric-blue-bright);
+  background: var(--surface-raised);
+}
+
+.video-upload-form {
+  width: 100%;
+  max-width: 56rem;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border: 1px solid var(--border);
+  border-radius: 0.8rem;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.video-upload-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.form-field {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.form-field-description {
+  grid-column: 1 / -1;
+}
+
+.form-field label {
+  color: #ffffff;
+  font-size: 0.9rem;
+  font-weight: 750;
+  text-align: left;
+}
+
+.form-field input,
+.form-field textarea {
+  width: 100%;
+  border: 1px solid #3f3f46;
+  border-radius: 0.5rem;
+  color: #ffffff;
+  background: #18181b;
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.form-field input {
+  min-height: 2.75rem;
+  padding: 0.65rem 0.8rem;
+}
+
+.form-field textarea {
+  resize: vertical;
+  min-height: 7rem;
+  padding: 0.75rem 0.8rem;
+}
+
+.form-field input:hover,
+.form-field textarea:hover {
+  border-color: #71717a;
+}
+
+.form-field input:focus,
+.form-field textarea:focus {
+  border-color: var(--electric-blue-bright);
+  box-shadow: 0 0 0 3px rgba(104, 151, 187, 0.24);
+  outline: none;
+}
+
+.video-upload-form > button[type="submit"] {
+  margin-top: 1.25rem;
+  padding: 0.65rem 1.25rem;
+  border: 1px solid var(--electric-blue);
+  border-radius: 0.5rem;
+  color: #07111a;
+  background: var(--electric-blue-bright);
+  cursor: pointer;
+  font-weight: 800;
+  transition:
+    background 160ms ease,
+    transform 160ms ease;
+}
+
+.video-upload-form > button[type="submit"]:hover:not(:disabled) {
+  background: #bdd7f2;
+  transform: translateY(-1px);
+}
+
+.video-upload-form > button[type="submit"]:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.styled-file-input {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.styled-file-input-native {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.styled-file-input-label {
+  display: flex;
+  min-height: 5.25rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px dashed #71717a;
+  border-radius: 0.65rem;
+  color: #ffffff;
+  background: #18181b;
+  cursor: pointer;
+  text-align: center;
+  font-weight: 750;
+  transition:
+    border-color 160ms ease,
+    background 160ms ease,
+    transform 160ms ease;
+}
+
+.styled-file-input-label:hover {
+  border-color: var(--electric-blue-bright);
+  background: var(--surface-raised);
+  transform: translateY(-1px);
+}
+
+.styled-file-input-native:focus-visible + .styled-file-input-label {
+  border-color: var(--electric-blue-bright);
+  outline: 3px solid var(--yellow);
+  outline-offset: 3px;
+}
+
+.styled-file-input-native:focus + .styled-file-input-label {
+  border-color: var(--electric-blue-bright);
+}
+
+.styled-file-input-icon {
+  flex-shrink: 0;
+  color: var(--electric-blue-bright);
+}
+
+.styled-file-input-name {
+  min-height: 1.5rem;
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
 .video-information,
 .comments-section {
   padding: 1.5rem 0;
@@ -713,6 +989,22 @@ p {
 @media (max-width: 640px) {
   .App-header {
     padding-inline: 0.85rem;
+  }
+
+  .App-header > nav[aria-label="Navegación principal"] {
+    justify-content: stretch;
+  }
+
+  .nav-action {
+    flex: 1;
+  }
+
+  .video-upload-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .form-field-description {
+    grid-column: 1;
   }
 
   .channel-profile {
