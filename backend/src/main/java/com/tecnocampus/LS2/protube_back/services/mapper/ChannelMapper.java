@@ -16,7 +16,8 @@ public class ChannelMapper {
                 channel.getChannel_description(),
                 channel.getVideos().toArray().length,
                 channel.getSubscribers().toArray().length,
-                channel.getVideos()
+                channel.getVideos(),
+                channel.getSubscribers()
         );
     }
 }

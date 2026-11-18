@@ -76,6 +76,19 @@ public class VideosController {
         return creator == null ? ResponseEntity.notFound().build() : ResponseEntity.ok(creator);
     }
 
+    @PutMapping("/{video_id}/like")
+    public ResponseEntity<java.util.Map<String, Integer>> toggleVideoLike(
+            @PathVariable String video_id,
+            HttpSession session
+    ) {
+        Integer userId = (Integer) session.getAttribute("userId");
+        if (userId == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        int likes = videoService.toggleVideoLike(video_id, userId);
+        return ResponseEntity.ok(java.util.Map.of("likes", likes));
+    }
+
     // 2. As a user, I want to search videos in the search bar by title or keywords
     @GetMapping("/search")
     @ResponseStatus(HttpStatus.OK)

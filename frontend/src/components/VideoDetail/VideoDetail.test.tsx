@@ -16,10 +16,25 @@ const video: Video = {
 
 describe('VideoDetail', () => {
   beforeEach(() => {
-    jest.spyOn(global, 'fetch').mockResolvedValue({
-      ok: true,
-      json: async () => [],
-    } as Response);
+    jest.spyOn(global, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.endsWith('/auth/me')) {
+        return {
+          ok: true,
+          json: async () => ({ user_id: '1', channel_id: null, username: 'viewer', email: 'viewer@example.com' }),
+        } as Response;
+      }
+      if (url.endsWith('/channels/me')) {
+        return { ok: false, json: async () => null } as Response;
+      }
+      if (url.includes('/videos/video-1/like')) {
+        return { ok: true, json: async () => ({ likes: 5 }) } as Response;
+      }
+      if (url.includes('/comments/video/')) {
+        return { ok: true, json: async () => [] } as Response;
+      }
+      return { ok: true, json: async () => [] } as Response;
+    });
   });
 
   afterEach(() => {

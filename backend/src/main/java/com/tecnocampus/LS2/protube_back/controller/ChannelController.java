@@ -77,16 +77,27 @@ public class ChannelController {
 
     //3. As a registered user, I want to subscribe to a channel.
     @PostMapping("/subscribe")
-    @ResponseStatus(HttpStatus.OK)
-    public ChannelInformation subscribe (@RequestParam int channel_id, @RequestParam int user_id) {
-        return channelService.subscribe(channel_id, user_id);
+    public ResponseEntity<ChannelInformation> subscribe (
+            @RequestParam int channel_id,
+            HttpSession session
+    ) {
+        Integer userId = (Integer) session.getAttribute("userId");
+        if (userId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        ChannelInformation channel = channelService.subscribe(channel_id, userId);
+        return channel == null ? ResponseEntity.badRequest().build() : ResponseEntity.ok(channel);
     }
 
     //4. As a registered user, I want to unsubscribe to a channel.
     @PutMapping("/unsubscribe")
     @ResponseStatus(HttpStatus.OK)
-    public ChannelInformation unsubscribe (@RequestParam int channel_id, @RequestParam int user_id) {
-        return channelService.unsubscribe(channel_id, user_id);
+    public ResponseEntity<ChannelInformation> unsubscribe (
+            @RequestParam int channel_id,
+            HttpSession session
+    ) {
+        Integer userId = (Integer) session.getAttribute("userId");
+        if (userId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        ChannelInformation channel = channelService.unsubscribe(channel_id, userId);
+        return channel == null ? ResponseEntity.badRequest().build() : ResponseEntity.ok(channel);
     }
 
     //5. As a registered user I want to create a new video and add it to my own channel

@@ -2,14 +2,19 @@ package com.tecnocampus.LS2.protube_back.services;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.tecnocampus.LS2.protube_back.services.inputDTO.CommentCommand;
 import com.tecnocampus.LS2.protube_back.services.outputDTO.CommentInformation;
+import com.tecnocampus.LS2.protube_back.persistance.UserRepository;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -18,32 +23,112 @@ public class CommentService {
 
     private final Path storeDirectory;
     private final ObjectMapper objectMapper;
+    private final UserRepository userRepository;
 
     public CommentService(
-            @Value("${pro_tube.store.dir}") String storeDirectory,
+            String storeDirectory,
             ObjectMapper objectMapper
+    ) {
+        this(storeDirectory, objectMapper, null);
+    }
+
+    @Autowired
+    public CommentService(
+            @Value("${pro_tube.store.dir}") String storeDirectory,
+            ObjectMapper objectMapper,
+            UserRepository userRepository
     ) {
         this.storeDirectory = Path.of(storeDirectory);
         this.objectMapper = objectMapper;
+        this.userRepository = userRepository;
     }
 
     public CommentInformation createComment(CommentCommand commentCommand) {
-        return null;
+        if (commentCommand == null || commentCommand.text() == null || commentCommand.text().isBlank()) {
+            throw new IllegalArgumentException("Comment text is required");
+        }
+        Path metadataFile = metadataFile(commentCommand.video_id());
+        try {
+            ObjectNode metadata = (ObjectNode) objectMapper.readTree(metadataFile.toFile());
+            ObjectNode meta = (ObjectNode) metadata.path("meta");
+            ArrayNode comments = meta.withArray("comments");
+            int commentId = comments.size();
+            ObjectNode comment = comments.addObject();
+            comment.put("comment_id", commentId);
+            comment.put("user_id", commentCommand.user_id());
+            comment.put("father_comment_id", -1);
+            comment.put("text", commentCommand.text().trim());
+            comment.put("author", resolveAuthorName(commentCommand.user_id()));
+            comment.put("timestamp", Instant.now().getEpochSecond());
+            comment.put("like_count", 0);
+            comment.putArray("liked_by_users");
+            objectMapper.writeValue(metadataFile.toFile(), metadata);
+            return commentInformation(comment, commentId);
+        } catch (IOException exception) {
+            throw new IllegalStateException("Unable to save comment", exception);
+        }
     }
 
-    public CommentInformation likeComment(int user_id, int comment_id) {
-        return null;
+    public CommentInformation likeComment(int videoId, int userId, int commentId) {
+        Path metadataFile = metadataFile(videoId);
+        try {
+            ObjectNode metadata = (ObjectNode) objectMapper.readTree(metadataFile.toFile());
+            ObjectNode meta = (ObjectNode) metadata.path("meta");
+            ArrayNode comments = meta.withArray("comments");
+            if (commentId < 0 || commentId >= comments.size()) {
+                throw new IllegalArgumentException("Comment not found");
+            }
+            ObjectNode comment = (ObjectNode) comments.get(commentId);
+            ArrayNode likedBy = comment.withArray("liked_by_users");
+            boolean removing = false;
+            for (int index = 0; index < likedBy.size(); index++) {
+                if (likedBy.get(index).asInt(-1) == userId) {
+                    likedBy.remove(index);
+                    removing = true;
+                    break;
+                }
+            }
+            if (!removing) likedBy.add(userId);
+            int likes = likedBy.size();
+            comment.put("like_count", likes);
+            objectMapper.writeValue(metadataFile.toFile(), metadata);
+            return commentInformation(comment, commentId);
+        } catch (IOException exception) {
+            throw new IllegalStateException("Unable to update comment like", exception);
+        }
     }
 
-    public CommentInformation replyToComment(int user_id, int parent_comment_id, String content) {
-        return null;
+    public CommentInformation replyToComment(int videoId, int userId, int parentCommentId, String content) {
+        if (content == null || content.isBlank()) {
+            throw new IllegalArgumentException("Reply text is required");
+        }
+        Path metadataFile = metadataFile(videoId);
+        try {
+            ObjectNode metadata = (ObjectNode) objectMapper.readTree(metadataFile.toFile());
+            ObjectNode meta = (ObjectNode) metadata.path("meta");
+            ArrayNode comments = meta.withArray("comments");
+            if (parentCommentId < 0 || parentCommentId >= comments.size()) {
+                throw new IllegalArgumentException("Parent comment not found");
+            }
+            int commentId = comments.size();
+            ObjectNode comment = comments.addObject();
+            comment.put("comment_id", commentId);
+            comment.put("user_id", userId);
+            comment.put("father_comment_id", parentCommentId);
+            comment.put("text", content.trim());
+            comment.put("author", resolveAuthorName(userId));
+            comment.put("timestamp", Instant.now().getEpochSecond());
+            comment.put("like_count", 0);
+            comment.putArray("liked_by_users");
+            objectMapper.writeValue(metadataFile.toFile(), metadata);
+            return commentInformation(comment, commentId);
+        } catch (IOException exception) {
+            throw new IllegalStateException("Unable to save reply", exception);
+        }
     }
 
     public List<CommentInformation> getCommentsByVideo(int video_id) {
-        Path metadataFile = storeDirectory.resolve(video_id + ".json");
-        if (!Files.isRegularFile(metadataFile)) {
-            throw new IllegalStateException("Video metadata file does not exist: " + metadataFile);
-        }
+        Path metadataFile = metadataFile(video_id);
 
         try {
             JsonNode metadata = objectMapper.readTree(metadataFile.toFile());
@@ -55,15 +140,7 @@ public class CommentService {
             List<CommentInformation> result = new ArrayList<>();
             for (int index = 0; index < comments.size(); index++) {
                 JsonNode comment = comments.get(index);
-                result.add(new CommentInformation(
-                        index,
-                        -1,
-                        -1,
-                        comment.path("like_count").asInt(0),
-                        requiredText(comment, "text", metadataFile),
-                        requiredText(comment, "author", metadataFile),
-                        comment.path("timestamp").asLong(0)
-                ));
+                result.add(commentInformation(comment, index));
             }
             return result;
         } catch (IOException | RuntimeException exception) {
@@ -82,5 +159,34 @@ public class CommentService {
             );
         }
         return value.asText();
+    }
+
+    private Path metadataFile(int videoId) {
+        Path metadataFile = storeDirectory.resolve(videoId + ".json");
+        if (!Files.isRegularFile(metadataFile)) {
+            throw new IllegalArgumentException("Video not found");
+        }
+        return metadataFile;
+    }
+
+    private String resolveAuthorName(int userId) {
+        if (userRepository != null) {
+            return userRepository.findById(userId)
+                    .map(user -> user.getUsername())
+                    .orElse("Usuario " + userId);
+        }
+        return "Usuario " + userId;
+    }
+
+    private CommentInformation commentInformation(JsonNode comment, int fallbackId) {
+        return new CommentInformation(
+                comment.path("comment_id").asInt(fallbackId),
+                comment.path("user_id").asInt(-1),
+                comment.path("father_comment_id").asInt(-1),
+                comment.path("like_count").asInt(0),
+                comment.path("text").asText(""),
+                comment.path("author").asText("Usuario"),
+                comment.path("timestamp").asLong(0)
+        );
     }
 }

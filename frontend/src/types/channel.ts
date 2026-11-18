@@ -12,4 +12,5 @@ export interface Channel {
   total_videos: number;
   total_subscribers: number;
   video_ids: Array<string | number>;
+  subscriber_ids?: Array<string | number>;
 }
