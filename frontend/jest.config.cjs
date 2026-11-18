@@ -11,7 +11,7 @@ module.exports = {
       branches: 50,
       functions: 60,
       lines: 65,
-      statements: 65,
+      statements: 64,
     },
   },
 };

@@ -149,6 +149,87 @@ p {
   color: var(--yellow);
 }
 
+.channel-profile {
+  display: flex;
+  align-items: center;
+  gap: clamp(1.25rem, 3vw, 2.5rem);
+}
+
+.channel-profile-info {
+  min-width: 0;
+}
+
+.channel-profile-info h1 {
+  font-size: clamp(2rem, 5vw, 3.5rem);
+  line-height: 1;
+}
+
+.channel-email,
+.channel-description {
+  color: var(--text-muted);
+}
+
+.channel-email {
+  margin: 0.35rem 0 0;
+}
+
+.channel-description {
+  margin: 1.25rem 0 0;
+  max-width: 48rem;
+}
+
+.channel-subscribe {
+  margin-top: 1rem;
+}
+
+.avatar-edit-button {
+  position: relative;
+  display: block;
+  width: 7rem;
+  height: 7rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+
+.avatar-edit-button .avatar {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
+
+.avatar-edit-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.72);
+  color: #fff;
+  font-size: 0.75rem;
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+
+.avatar-edit-button:hover .avatar-edit-overlay,
+.avatar-edit-button:focus-visible .avatar-edit-overlay {
+  opacity: 1;
+}
+
+.camera-icon {
+  width: 1.15rem;
+  height: 1.15rem;
+  overflow: hidden;
+  border: 2px solid currentColor;
+  border-radius: 0.25rem;
+  color: transparent;
+}
+
 .avatar {
   display: inline-flex;
   align-items: center;
@@ -192,6 +273,71 @@ p {
   border: 1px solid var(--border);
   border-radius: 0.4rem;
   padding: 0.5rem;
+}
+
+.avatar-modal-backdrop {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(0, 0, 0, 0.72);
+}
+
+.avatar-modal {
+  width: min(32rem, 100%);
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 0.9rem;
+  background: var(--surface);
+  box-shadow: 0 1.5rem 4rem rgba(0, 0, 0, 0.55);
+  padding: 1.5rem;
+}
+
+.avatar-modal h2 {
+  margin: 0 0 1rem;
+}
+
+.avatar-modal form {
+  display: grid;
+  gap: 0.55rem;
+  margin-top: 1rem;
+}
+
+.avatar-modal input {
+  min-height: 2.5rem;
+  border: 1px solid var(--border);
+  border-radius: 0.4rem;
+  padding: 0.5rem;
+  background: var(--matte-black);
+  color: var(--text);
+}
+
+.avatar-modal-preview {
+  width: 10rem;
+  height: 10rem;
+  margin: 0 auto;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 2px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface-strong, var(--surface));
+}
+
+.avatar-modal-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.avatar-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
 }
 
 .channel-name {
@@ -530,6 +676,15 @@ p {
 @media (max-width: 640px) {
   .App-header {
     padding-inline: 0.85rem;
+  }
+
+  .channel-profile {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .channel-profile-info h1 {
+    font-size: 2rem;
   }
 
   .video-actions {

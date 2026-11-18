@@ -97,11 +97,27 @@ it('uploads a selected video file as multipart data', async () => {
   );
 });
 
+it('opens the avatar editor from the profile picture and hides inputs in the channel view', async () => {
+  render(<ChannelPage userId="1" onVideoSelect={jest.fn()} onBack={jest.fn()} />);
+  await screen.findByRole('heading', { name: 'victor' });
+
+  expect(screen.queryByLabelText('URL de la foto')).not.toBeInTheDocument();
+  expect(screen.queryByLabelText('O selecciona una imagen')).not.toBeInTheDocument();
+
+  await fireEvent.click(screen.getByRole('button', { name: 'Editar foto de perfil' }));
+
+  expect(screen.getByRole('dialog', { name: 'Editar foto de perfil' })).toBeInTheDocument();
+  expect(screen.getByLabelText('URL de la foto')).toBeInTheDocument();
+  expect(screen.getByLabelText('O selecciona una imagen')).toBeInTheDocument();
+});
+
 it('shows the channel avatar fallback and previews a selected image', async () => {
   render(<ChannelPage userId="1" onVideoSelect={jest.fn()} onBack={jest.fn()} />);
   await screen.findByRole('heading', { name: 'victor' });
 
   expect(screen.getByRole('img', { name: 'Foto de perfil de victor' })).toHaveTextContent('V');
+
+  fireEvent.click(screen.getByRole('button', { name: 'Editar foto de perfil' }));
 
   const file = new File(['avatar'], 'avatar.png', { type: 'image/png' });
   fireEvent.change(screen.getByLabelText('O selecciona una imagen'), { target: { files: [file] } });
