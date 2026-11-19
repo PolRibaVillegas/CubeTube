@@ -635,6 +635,44 @@ p {
   border-radius: 0.8rem;
   background: var(--surface);
   box-shadow: var(--shadow);
+  animation: upload-panel-enter 180ms ease-out;
+}
+
+@keyframes upload-panel-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-0.5rem);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.upload-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.upload-toggle {
+  padding: 0.65rem 1rem;
+  border: 1px solid var(--electric-blue);
+  border-radius: 0.5rem;
+  color: #07111a;
+  background: var(--electric-blue-bright);
+  cursor: pointer;
+  font-weight: 800;
+  transition:
+    background 160ms ease,
+    transform 160ms ease;
+}
+
+.upload-toggle:hover {
+  background: #bdd7f2;
+  transform: translateY(-1px);
 }
 
 .video-upload-grid {

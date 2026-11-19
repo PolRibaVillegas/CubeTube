@@ -28,6 +28,7 @@ export function ChannelPage({ userId, onVideoSelect, onBack }: Props) {
   const [duration, setDuration] = useState('');
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
+  const [isUploadOpen, setIsUploadOpen] = useState<boolean>(false);
   const [subscribed, setSubscribed] = useState(false);
   const [avatarDraft, setAvatarDraft] = useState('');
   const [isAvatarModalOpen, setIsAvatarModalOpen] = useState(false);
@@ -197,6 +198,7 @@ export function ChannelPage({ userId, onVideoSelect, onBack }: Props) {
       setFile(null);
       const fileInput = document.getElementById('video-file') as HTMLInputElement | null;
       if (fileInput) fileInput.value = '';
+      setIsUploadOpen(false);
     } catch (uploadFailure: unknown) {
       setUploadError(uploadFailure instanceof Error ? uploadFailure.message : 'No se ha podido subir el vídeo.');
     } finally {
@@ -264,54 +266,67 @@ export function ChannelPage({ userId, onVideoSelect, onBack }: Props) {
         />
       </section>
       <section aria-labelledby="upload-video-title">
-        <h2 id="upload-video-title">Subir vídeo</h2>
-        <form className="video-upload-form" onSubmit={handleUpload}>
-          <div className="video-upload-grid">
-            <div className="form-field">
-              <label htmlFor="video-title">Título</label>
-              <input id="video-title" value={title} onChange={(event) => setTitle(event.target.value)} required />
+        <div className="upload-section-header">
+          <h2 id="upload-video-title">Subir vídeo</h2>
+          <button
+            type="button"
+            className="upload-toggle"
+            aria-expanded={isUploadOpen}
+            aria-controls="upload-video-panel"
+            onClick={() => setIsUploadOpen((open) => !open)}
+          >
+            {isUploadOpen ? 'Cancelar' : 'Subir vídeo'}
+          </button>
+        </div>
+        {isUploadOpen && (
+          <form id="upload-video-panel" className="video-upload-form" onSubmit={handleUpload}>
+            <div className="video-upload-grid">
+              <div className="form-field">
+                <label htmlFor="video-title">Título</label>
+                <input id="video-title" value={title} onChange={(event) => setTitle(event.target.value)} required />
+              </div>
+              <div className="form-field form-field-description">
+                <label htmlFor="video-description">Descripción</label>
+                <textarea
+                  id="video-description"
+                  rows={4}
+                  value={description}
+                  onChange={(event) => setDescription(event.target.value)}
+                />
+              </div>
+              <div className="form-field">
+                <StyledFileInput
+                  id="video-file"
+                  accept="video/mp4,video/webm,video/ogg,video/quicktime"
+                  label="Seleccionar archivo de vídeo"
+                  selectedName={file?.name}
+                  onChange={(event) => setFile(event.target.files?.[0] ?? null)}
+                />
+              </div>
+              <div className="form-field">
+                <label htmlFor="video-url">URL del vídeo</label>
+                <input id="video-url" type="url" value={url} onChange={(event) => setUrl(event.target.value)} />
+              </div>
+              <div className="form-field">
+                <label htmlFor="video-duration">Duración (segundos)</label>
+                <input
+                  id="video-duration"
+                  type="number"
+                  min="0"
+                  step="0.1"
+                  value={duration}
+                  onChange={(event) => setDuration(event.target.value)}
+                />
+              </div>
             </div>
-            <div className="form-field form-field-description">
-              <label htmlFor="video-description">Descripción</label>
-              <textarea
-                id="video-description"
-                rows={4}
-                value={description}
-                onChange={(event) => setDescription(event.target.value)}
-              />
-            </div>
-            <div className="form-field">
-              <StyledFileInput
-                id="video-file"
-                accept="video/mp4,video/webm,video/ogg,video/quicktime"
-                label="Seleccionar archivo de vídeo"
-                selectedName={file?.name}
-                onChange={(event) => setFile(event.target.files?.[0] ?? null)}
-              />
-            </div>
-            <div className="form-field">
-              <label htmlFor="video-url">URL del vídeo</label>
-              <input id="video-url" type="url" value={url} onChange={(event) => setUrl(event.target.value)} />
-            </div>
-            <div className="form-field">
-              <label htmlFor="video-duration">Duración (segundos)</label>
-              <input
-                id="video-duration"
-                type="number"
-                min="0"
-                step="0.1"
-                value={duration}
-                onChange={(event) => setDuration(event.target.value)}
-              />
-            </div>
-          </div>
-          {uploadError && <p role="alert">{uploadError}</p>}
-          {canCreateVideo && (
-            <button type="submit" disabled={isUploading}>
-              {isUploading ? 'Subiendo...' : 'Subir vídeo'}
-            </button>
-          )}
-        </form>
+            {uploadError && <p role="alert">{uploadError}</p>}
+            {canCreateVideo && (
+              <button type="submit" disabled={isUploading}>
+                {isUploading ? 'Subiendo...' : 'Subir vídeo'}
+              </button>
+            )}
+          </form>
+        )}
       </section>
     </main>
   );
