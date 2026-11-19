@@ -1,4 +1,5 @@
 import '@testing-library/jest-dom';
+import userEvent from '@testing-library/user-event';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { ChannelPage } from './ChannelPage';
 import { createVideo, uploadVideo, useVideoStore } from '../../hooks/useVideoStore';
@@ -68,6 +69,7 @@ it('shows the user and uploads a video from the channel', async () => {
   render(<ChannelPage userId="1" onVideoSelect={jest.fn()} onBack={jest.fn()} />);
   await screen.findByRole('heading', { name: 'victor' });
 
+  await userEvent.click(screen.getByRole('button', { name: 'Subir vídeo' }));
   fireEvent.change(screen.getByLabelText('Título'), { target: { value: 'Nuevo' } });
   fireEvent.change(screen.getByLabelText('URL del vídeo'), { target: { value: 'https://example.com/video.mp4' } });
   fireEvent.change(screen.getByLabelText('Duración (segundos)'), { target: { value: '10' } });
@@ -80,6 +82,7 @@ it('uploads a selected video file as multipart data', async () => {
   render(<ChannelPage userId="1" onVideoSelect={jest.fn()} onBack={jest.fn()} />);
   await screen.findByRole('heading', { name: 'victor' });
 
+  await userEvent.click(screen.getByRole('button', { name: 'Subir vídeo' }));
   const file = new File(['video'], 'lesson.mp4', { type: 'video/mp4' });
   fireEvent.change(screen.getByLabelText(/Seleccionar archivo de vídeo/i), { target: { files: [file] } });
   fireEvent.change(screen.getByLabelText('Título'), { target: { value: 'Archivo nuevo' } });
@@ -107,20 +110,41 @@ it('opens the avatar editor from the profile picture and hides inputs in the cha
   await fireEvent.click(screen.getByRole('button', { name: 'Editar foto de perfil' }));
 
   expect(screen.getByRole('dialog', { name: 'Editar foto de perfil' })).toBeInTheDocument();
-  expect(screen.getByLabelText('URL de la foto')).toBeInTheDocument();
+  expect(screen.queryByLabelText('URL de la foto')).not.toBeInTheDocument();
   expect(screen.getByLabelText(/Seleccionar archivo de avatar/i)).toBeInTheDocument();
 });
 
-it('renders every upload field with accessible labels and without a duplicate video title', async () => {
+it('keeps the upload form closed until the toggle is activated', async () => {
   render(<ChannelPage userId="1" onVideoSelect={jest.fn()} onBack={jest.fn()} />);
   await screen.findByRole('heading', { name: 'victor' });
 
+  const toggle = screen.getByRole('button', { name: 'Subir vídeo' });
+  expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  expect(screen.queryByLabelText(/título/i)).not.toBeInTheDocument();
+
+  await userEvent.click(toggle);
+
+  expect(toggle).toHaveAttribute('aria-expanded', 'true');
   expect(screen.getByRole('textbox', { name: /título/i })).toBeInTheDocument();
   expect(screen.getByRole('textbox', { name: /descripción/i })).toBeInTheDocument();
   expect(screen.getByLabelText(/archivo de vídeo/i)).toBeInTheDocument();
   expect(screen.getByRole('textbox', { name: /url del vídeo/i })).toBeInTheDocument();
   expect(screen.getByRole('spinbutton', { name: /duración/i })).toBeInTheDocument();
   expect(screen.queryAllByRole('heading', { name: /vídeos de victor/i })).toHaveLength(0);
+});
+
+it('closes the upload form after a successful submission', async () => {
+  render(<ChannelPage userId="1" onVideoSelect={jest.fn()} onBack={jest.fn()} />);
+  await screen.findByRole('heading', { name: 'victor' });
+  await userEvent.click(screen.getByRole('button', { name: 'Subir vídeo' }));
+  await userEvent.type(screen.getByLabelText('Título'), 'Nuevo');
+  await userEvent.type(screen.getByLabelText('URL del vídeo'), 'https://example.com/video.mp4');
+
+  await userEvent.click(screen.getByRole('button', { name: 'Subir vídeo' }));
+
+  await waitFor(() => expect(mockedCreateVideo).toHaveBeenCalled());
+  expect(screen.queryByLabelText('Título')).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Subir vídeo' })).toHaveAttribute('aria-expanded', 'false');
 });
 
 it('shows the channel avatar fallback and previews a selected image', async () => {

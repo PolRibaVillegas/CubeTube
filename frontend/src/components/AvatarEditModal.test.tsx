@@ -4,24 +4,18 @@ import userEvent from '@testing-library/user-event';
 import { AvatarEditModal } from './AvatarEditModal';
 
 jest.mock('../utils/cropImage', () => ({
-  getCroppedImageFile: jest.fn(async () =>
-    new File(['cropped'], 'avatar.webp', { type: 'image/webp' })
-  ),
+  getCroppedImageFile: jest.fn(async () => new File(['cropped'], 'avatar.webp', { type: 'image/webp' })),
 }));
 
 describe('AvatarEditModal', () => {
   it('opens accessibly and validates file size and type', async () => {
-    render(
-      <AvatarEditModal
-        isOpen
-        name="Ada Lovelace"
-        onClose={jest.fn()}
-        onSave={jest.fn(async () => undefined)}
-      />
-    );
+    render(<AvatarEditModal isOpen name="Ada Lovelace" onClose={jest.fn()} onSave={jest.fn(async () => undefined)} />);
 
     expect(screen.getByRole('dialog', { name: 'Editar foto de perfil' })).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByLabelText('URL de la foto')).toHaveFocus());
+    await waitFor(() => expect(screen.getByLabelText(/seleccionar archivo de avatar/i)).toHaveFocus());
+    expect(screen.queryByLabelText(/url de la foto/i)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /cancelar/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /guardar/i })).toBeDisabled();
 
     const fileInput = screen.getByLabelText(/seleccionar archivo de avatar/i);
     const invalidFile = new File(['text'], 'avatar.txt', { type: 'text/plain' });
@@ -34,33 +28,20 @@ describe('AvatarEditModal', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('tamaño máximo');
   });
 
-  it('previews a URL and calls onSave', async () => {
+  it('saves a selected local file', async () => {
     const user = userEvent.setup();
     const onSave = jest.fn(async () => undefined);
-    render(
-      <AvatarEditModal
-        isOpen
-        name="Ada Lovelace"
-        onClose={jest.fn()}
-        onSave={onSave}
-      />
-    );
+    render(<AvatarEditModal isOpen name="Ada Lovelace" onClose={jest.fn()} onSave={onSave} />);
 
-    await user.type(screen.getByLabelText('URL de la foto'), 'https://example.com/avatar.png');
+    const file = new File(['image'], 'avatar.png', { type: 'image/png' });
+    await user.upload(screen.getByLabelText(/seleccionar archivo de avatar/i), file);
     await user.click(screen.getByRole('button', { name: 'Guardar' }));
 
-    expect(onSave).toHaveBeenCalledWith('https://example.com/avatar.png');
+    expect(onSave).toHaveBeenCalledWith(expect.any(File));
   });
 
   it('shows the selected avatar file name', () => {
-    render(
-      <AvatarEditModal
-        isOpen
-        name="Ada Lovelace"
-        onClose={jest.fn()}
-        onSave={jest.fn(async () => undefined)}
-      />
-    );
+    render(<AvatarEditModal isOpen name="Ada Lovelace" onClose={jest.fn()} onSave={jest.fn(async () => undefined)} />);
 
     const file = new File(['image'], 'profile-photo.png', { type: 'image/png' });
     fireEvent.change(screen.getByLabelText(/seleccionar archivo de avatar/i), {
@@ -72,14 +53,7 @@ describe('AvatarEditModal', () => {
 
   it('shows the circular cropper and slider for a local file', async () => {
     const onSave = jest.fn(async () => undefined);
-    render(
-      <AvatarEditModal
-        isOpen
-        name="Ada Lovelace"
-        onClose={jest.fn()}
-        onSave={onSave}
-      />
-    );
+    render(<AvatarEditModal isOpen name="Ada Lovelace" onClose={jest.fn()} onSave={onSave} />);
 
     const file = new File(['image'], 'avatar.png', { type: 'image/png' });
     fireEvent.change(screen.getByLabelText(/seleccionar archivo de avatar/i), {

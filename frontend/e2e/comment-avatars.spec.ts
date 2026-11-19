@@ -118,7 +118,7 @@ test('upload form is accessible and can be submitted', async ({ page }) => {
       await route.fulfill({ headers, body: '[]' });
       return;
     }
-    if (url.pathname === '/api/auth/me') {
+    if (url.pathname.includes('/auth/me')) {
       await route.fulfill({
         headers,
         body: JSON.stringify({ user_id: '1', channel_id: '2', username: 'victor', email: 'victor@example.com' }),
@@ -144,16 +144,24 @@ test('upload form is accessible and can be submitted', async ({ page }) => {
   );
 
   await page.goto('/channel/1');
+  const uploadToggle = page.getByRole('button', { name: 'Subir vídeo' }).first();
+  await expect(uploadToggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.getByRole('textbox', { name: /título/i })).toHaveCount(0);
+  await uploadToggle.click();
+  await expect(page.getByRole('button', { name: 'Cancelar' })).toHaveAttribute('aria-expanded', 'true');
   await expect(page.getByRole('textbox', { name: /título/i })).toBeVisible();
   await page.getByRole('textbox', { name: /título/i }).fill('Vídeo estructurado');
   await page.getByRole('textbox', { name: /descripción/i }).fill('Descripción');
   await page.getByRole('textbox', { name: /url del vídeo/i }).fill('https://example.com/video.mp4');
   await page.getByRole('spinbutton', { name: /duración/i }).fill('10');
   const submit = page.getByRole('button', { name: 'Subir vídeo' });
-  if (await submit.isVisible()) {
+  if (await submit.count()) {
     await submit.click();
-    await expect(page.getByRole('textbox', { name: /título/i })).toHaveValue('');
+    await expect(page.getByRole('button', { name: 'Subir vídeo' })).toHaveAttribute('aria-expanded', 'false');
+  } else {
+    await page.getByRole('button', { name: 'Cancelar' }).click();
   }
+  await expect(page.getByRole('textbox', { name: /título/i })).toHaveCount(0);
 });
 
 test('create channel form can be completed', async ({ page }) => {
