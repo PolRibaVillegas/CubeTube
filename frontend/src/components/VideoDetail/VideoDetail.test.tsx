@@ -47,6 +47,7 @@ describe('VideoDetail', () => {
 
     expect(screen.getByRole('heading', { name: 'Un vídeo' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Me gusta' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Me gusta' })).toHaveTextContent('4');
     expect(screen.getByLabelText('Un vídeo', { selector: 'video' })).toHaveAttribute('controls');
     await user.click(screen.getByRole('button', { name: 'Me gusta' }));
     await user.click(screen.getByRole('button', { name: 'Suscribirse' }));

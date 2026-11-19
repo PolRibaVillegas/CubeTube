@@ -5,6 +5,7 @@ import type { Comment } from '../../types/comment';
 import type { Video } from '../../types/video';
 import type { VideoCreator } from '../../types/videoCreator';
 import { useAuthStore } from '../../store/useAuthStore';
+import { useVideoStore } from '../../store/useVideoStore';
 import { Avatar } from '../Avatar';
 
 type Props = {
@@ -86,6 +87,7 @@ function CommentItem({
 
 export function VideoDetail({ video, onBack, onViewStatistics }: Props) {
   const auth = useAuthStore();
+  const { videos: availableVideos } = useVideoStore();
   const playerRef = useRef<HTMLVideoElement>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
@@ -98,14 +100,12 @@ export function VideoDetail({ video, onBack, onViewStatistics }: Props) {
   const [commentText, setCommentText] = useState('');
   const [replyingTo, setReplyingTo] = useState<Comment | null>(null);
   const [interactionError, setInteractionError] = useState<string | null>(null);
-  const [videoLikeCount, setVideoLikeCount] = useState(video.likes);
   const [commentLikeIds, setCommentLikeIds] = useState<Set<number>>(new Set());
   const [descriptionExpanded, setDescriptionExpanded] = useState(false);
   const [creator, setCreator] = useState<VideoCreator | null>(null);
   const [creatorError, setCreatorError] = useState<string | null>(null);
 
   useEffect(() => {
-    setVideoLikeCount(video.likes);
     setLiked(false);
   }, [video.id, video.likes]);
 
@@ -261,7 +261,6 @@ export function VideoDetail({ video, onBack, onViewStatistics }: Props) {
     setInteractionError(null);
     const nextLiked = !liked;
     setLiked(nextLiked);
-    setVideoLikeCount((current) => Math.max(0, current + (nextLiked ? 1 : -1)));
 
     try {
       const response = await fetch(`${getEnv().API_BASE_URL}/videos/${encodeURIComponent(video.id)}/like`, {
@@ -269,11 +268,8 @@ export function VideoDetail({ video, onBack, onViewStatistics }: Props) {
         credentials: 'include',
       });
       if (!response.ok) throw new Error('No se ha podido actualizar el like del vídeo.');
-      const updated: { likes: number } = await response.json();
-      setVideoLikeCount(updated.likes);
     } catch (error: unknown) {
       setLiked(!nextLiked);
-      setVideoLikeCount((current) => Math.max(0, current + (nextLiked ? -1 : 1)));
       setInteractionError(error instanceof Error ? error.message : 'No se ha podido actualizar el like del vídeo.');
     }
   };
@@ -325,77 +321,136 @@ export function VideoDetail({ video, onBack, onViewStatistics }: Props) {
     if (player && player.duration) player.currentTime = (nextProgress / 100) * player.duration;
   };
 
+  const relatedVideos = availableVideos.filter((relatedVideo) => relatedVideo.id !== video.id).slice(0, 8);
+  const channelName = creator?.username ?? video.author ?? 'Canal del creador';
+  const videoLikes = video.likes + (liked ? 1 : 0);
+
+  const formatDuration = (duration: number) =>
+    `${Math.floor(duration / 60)}:${String(Math.floor(duration % 60)).padStart(2, '0')}`;
+
+  const navigateToVideo = (relatedVideo: Video) => {
+    window.history.pushState({}, '', `/watch/${encodeURIComponent(relatedVideo.id)}`);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  };
+
+  const shareVideo = async () => {
+    const shareUrl = `${window.location.origin}/watch/${encodeURIComponent(video.id)}`;
+    if (navigator.share) {
+      await navigator.share({ title: video.title, url: shareUrl });
+      return;
+    }
+    await navigator.clipboard?.writeText(shareUrl);
+  };
+
   return (
     <main className="video-detail">
       <button type="button" className="back-button" onClick={onBack}>
         ← Volver a vídeos
       </button>
-      <video className="video-player" src={video.url} controls aria-label={video.title} />
+      <div className="video-watch-layout">
+        <div className="video-main-column">
+          <video ref={playerRef} className="video-player" src={video.url} controls aria-label={video.title} />
+          <section className="video-information" aria-labelledby="video-detail-title">
+            <h1 id="video-detail-title">{video.title}</h1>
+            <div className="video-actions">
+              <div className="channel-information">
+                <Avatar name={channelName} size="small" />
+                <div className="channel-details">
+                  {creator ? (
+                    <button
+                      type="button"
+                      className="channel-link"
+                      onClick={() => {
+                        window.history.pushState({}, '', `/channel/${encodeURIComponent(creator.user_id)}`);
+                        window.dispatchEvent(new PopStateEvent('popstate'));
+                      }}
+                    >
+                      {creator.username}
+                    </button>
+                  ) : (
+                    <span>{creatorError ?? 'Cargando creador...'}</span>
+                  )}
+                  <button
+                    type="button"
+                    className="subscribe-button"
+                    onClick={() => void toggleSubscription()}
+                    disabled={!auth.user}
+                    title={auth.user ? undefined : 'Inicia sesión para suscribirte'}
+                  >
+                    {subscribed ? 'Suscrito' : 'Suscribirse'}
+                  </button>
+                </div>
+              </div>
+              <div className="video-action-buttons">
+                <button
+                  type="button"
+                  className="like-button"
+                  onClick={() => void toggleVideoLike()}
+                  disabled={!auth.user}
+                  aria-label={liked ? 'Quitar like' : 'Me gusta'}
+                  aria-pressed={liked}
+                  title={auth.user ? undefined : 'Inicia sesión para dar like'}
+                >
+                  <span aria-hidden="true">{liked ? '♥' : '♡'}</span>
+                  <span>{videoLikes}</span>
+                </button>
+                <button type="button" className="share-button" onClick={() => void shareVideo()}>
+                  Compartir
+                </button>
+                {auth.user && (
+                  <button type="button" className="stats-button" onClick={() => onViewStatistics?.(video)}>
+                    View Statistics
+                  </button>
+                )}
+              </div>
+            </div>
+            {hasExpandedDescription ? (
+              <div className="video-description">
+                <p>{descriptionExpanded ? firstDescriptionLine : descriptionPreview}</p>
+                {descriptionExpanded &&
+                  descriptionLines.slice(1).map((line, index) => <p key={index}>{line}</p>)}
+                <button
+                  type="button"
+                  className="description-toggle"
+                  onClick={() => setDescriptionExpanded((current) => !current)}
+                  aria-expanded={descriptionExpanded}
+                >
+                  {descriptionExpanded ? 'Leer menos' : 'Leer más'}
+                </button>
+              </div>
+            ) : (
+              <div className="video-description">
+                <p>{video.description}</p>
+              </div>
+            )}
+          </section>
+        </div>
 
-      <section className="video-information" aria-labelledby="video-detail-title">
-        <h1 id="video-detail-title">{video.title}</h1>
-        {hasExpandedDescription ? (
-          <div className="video-description">
-            <p>{descriptionExpanded ? firstDescriptionLine : descriptionPreview}</p>
-            {descriptionExpanded &&
-              descriptionLines.slice(1).map((line, index) => <p key={index}>{line}</p>)}
-            <button
-              type="button"
-              className="description-toggle"
-              onClick={() => setDescriptionExpanded((current) => !current)}
-              aria-expanded={descriptionExpanded}
-            >
-              {descriptionExpanded ? 'Leer menos' : 'Leer más'}
-            </button>
-          </div>
-        ) : (
-          <p>{video.description}</p>
-        )}
-        <div className="video-actions">
-          <div className="channel-information">
-            <strong>Canal del creador</strong>
-            {creator ? (
+        <aside className="related-videos" aria-labelledby="related-videos-title">
+          <h2 id="related-videos-title">Vídeos relacionados</h2>
+          <div className="related-video-list">
+            {relatedVideos.map((relatedVideo) => (
               <button
                 type="button"
-                className="channel-link"
-                onClick={() => {
-                  window.history.pushState({}, '', `/channel/${encodeURIComponent(creator.user_id)}`);
-                  window.dispatchEvent(new PopStateEvent('popstate'));
-                }}
+                className="related-video-card"
+                key={relatedVideo.id}
+                onClick={() => navigateToVideo(relatedVideo)}
+                aria-label={`Ver ${relatedVideo.title}`}
               >
-                {creator.username}
+                <span className="related-video-thumbnail">
+                  <video muted playsInline preload="metadata" src={relatedVideo.url} aria-hidden="true" />
+                  <span className="video-duration">{formatDuration(relatedVideo.duration)}</span>
+                </span>
+                <span className="related-video-metadata">
+                  <strong>{relatedVideo.title}</strong>
+                  <span>{relatedVideo.author ?? 'Canal del creador'}</span>
+                  <span>{relatedVideo.views.toLocaleString()} visualizaciones · Publicado recientemente</span>
+                </span>
               </button>
-            ) : (
-              <span>{creatorError ?? 'Cargando creador...'}</span>
-            )}
-            <button
-              type="button"
-              onClick={() => void toggleSubscription()}
-              disabled={!auth.user}
-              title={auth.user ? undefined : 'Inicia sesión para suscribirte'}
-            >
-              {subscribed ? 'Suscrito' : 'Suscribirse'}
-            </button>
+            ))}
           </div>
-          <button
-            type="button"
-            className="like-button"
-            onClick={() => void toggleVideoLike()}
-            disabled={!auth.user}
-            aria-label={liked ? 'Quitar like' : 'Me gusta'}
-            aria-pressed={liked}
-            title={auth.user ? undefined : 'Inicia sesión para dar like'}
-          >
-            <span aria-hidden="true">{liked ? '♥' : '♡'}</span>
-            <span>{videoLikeCount}</span>
-          </button>
-          {auth.user && (
-            <button type="button" onClick={() => onViewStatistics?.(video)}>
-              View Statistics
-            </button>
-          )}
-        </div>
-      </section>
+        </aside>
+      </div>
 
       <section className="comments-section" aria-labelledby="comments-title">
         <h2 id="comments-title">Comentarios ({comments.length})</h2>
