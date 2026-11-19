@@ -16,7 +16,6 @@ const maxFileSize = 2 * 1024 * 1024;
 
 export function AvatarEditModal({ isOpen, name, currentUrl, onClose, onSave }: Props) {
   const dialogRef = useRef<HTMLDivElement>(null);
-  const [url, setUrl] = useState(currentUrl?.startsWith('data:') ? '' : currentUrl ?? '');
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState(currentUrl ?? '');
   const [error, setError] = useState<string | null>(null);
@@ -28,7 +27,6 @@ export function AvatarEditModal({ isOpen, name, currentUrl, onClose, onSave }: P
 
   useEffect(() => {
     if (!isOpen) return;
-    setUrl(currentUrl?.startsWith('data:') ? '' : currentUrl ?? '');
     setFile(null);
     setPreview(currentUrl ?? '');
     setError(null);
@@ -73,7 +71,6 @@ export function AvatarEditModal({ isOpen, name, currentUrl, onClose, onSave }: P
       return;
     }
     setFile(nextFile);
-    setUrl('');
     setIsImageLoading(true);
     const reader = new FileReader();
     reader.onload = () => {
@@ -86,17 +83,19 @@ export function AvatarEditModal({ isOpen, name, currentUrl, onClose, onSave }: P
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
+    if (!file) {
+      setError('Selecciona una imagen para guardar.');
+      return;
+    }
     setIsSaving(true);
     try {
-      if (file && preview) {
+      if (preview) {
         const croppedFile = await getCroppedImageFile(
           preview,
           croppedAreaPixels ?? { x: 0, y: 0, width: 512, height: 512 },
           file.name
         );
         await onSave(croppedFile);
-      } else {
-        await onSave(file ?? url.trim());
       }
       onClose();
     } catch (saveError: unknown) {
@@ -107,9 +106,12 @@ export function AvatarEditModal({ isOpen, name, currentUrl, onClose, onSave }: P
   }
 
   return (
-    <div className="avatar-modal-backdrop" onMouseDown={(event) => {
-      if (event.target === event.currentTarget) onClose();
-    }}>
+    <div
+      className="avatar-modal-backdrop"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
       <div
         ref={dialogRef}
         className="avatar-modal"
@@ -127,7 +129,11 @@ export function AvatarEditModal({ isOpen, name, currentUrl, onClose, onSave }: P
               aria-label="Área de recorte circular"
               aria-describedby="avatar-crop-description"
             >
-              {isImageLoading && <p role="status" className="avatar-crop-loading">Cargando imagen...</p>}
+              {isImageLoading && (
+                <p role="status" className="avatar-crop-loading">
+                  Cargando imagen...
+                </p>
+              )}
               <Cropper
                 image={preview}
                 crop={crop}
@@ -162,24 +168,13 @@ export function AvatarEditModal({ isOpen, name, currentUrl, onClose, onSave }: P
             {preview ? (
               <img src={preview} alt={`Previsualización de ${name}`} />
             ) : (
-              <span role="img" aria-label={`Previsualización de ${name}`}>Sin imagen</span>
+              <span role="img" aria-label={`Previsualización de ${name}`}>
+                Sin imagen
+              </span>
             )}
           </div>
         )}
         <form onSubmit={(event) => void submit(event)}>
-          <label htmlFor="avatar-modal-url">URL de la foto</label>
-          <input
-            id="avatar-modal-url"
-            type="url"
-            value={url}
-            onChange={(event) => {
-              setUrl(event.target.value);
-              setFile(null);
-              setPreview(event.target.value);
-              setError(null);
-            }}
-            placeholder="https://..."
-          />
           <StyledFileInput
             id="avatar-modal-file"
             accept="image/png,image/jpeg,image/webp"
@@ -189,8 +184,10 @@ export function AvatarEditModal({ isOpen, name, currentUrl, onClose, onSave }: P
           />
           {error && <p role="alert">{error}</p>}
           <div className="avatar-modal-actions">
-            <button type="button" onClick={onClose} disabled={isSaving}>Cancelar</button>
-            <button type="submit" disabled={isSaving}>
+            <button type="button" onClick={onClose} disabled={isSaving}>
+              Cancelar
+            </button>
+            <button type="submit" disabled={!file || isSaving}>
               {isSaving ? 'Guardando...' : 'Guardar'}
             </button>
           </div>

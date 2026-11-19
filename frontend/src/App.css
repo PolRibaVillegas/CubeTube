@@ -63,7 +63,7 @@ input:focus-visible {
   color: #ffffff; /* Cambiado a blanco para visibilidad */
 }
 
-.App-header > nav[aria-label="Navegación principal"] {
+.App-header > nav[aria-label='Navegación principal'] {
   width: min(100%, 1120px);
   display: flex;
   justify-content: flex-end;
@@ -348,8 +348,8 @@ p {
 
 .avatar-modal form {
   display: grid;
-  gap: 0.55rem;
-  margin-top: 1rem;
+  gap: 1rem;
+  margin-top: 1.5rem;
 }
 
 .avatar-modal input {
@@ -420,7 +420,50 @@ p {
   display: flex;
   justify-content: flex-end;
   gap: 0.75rem;
-  margin-top: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.avatar-modal-actions button {
+  padding: 0.5rem 1rem;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  font-weight: 600;
+  transition:
+    background 160ms ease,
+    border-color 160ms ease,
+    opacity 160ms ease,
+    transform 160ms ease;
+}
+
+.avatar-modal-actions button[type='button'] {
+  border-color: #3f3f46;
+  color: #ffffff;
+  background: #18181b;
+}
+
+.avatar-modal-actions button[type='button']:hover:not(:disabled) {
+  border-color: #71717a;
+  background: #27272a;
+}
+
+.avatar-modal-actions button[type='submit'] {
+  color: #07111a;
+  background: var(--electric-blue-bright);
+}
+
+.avatar-modal-actions button[type='submit']:hover:not(:disabled) {
+  background: #bdd7f2;
+  transform: translateY(-1px);
+}
+
+.avatar-modal-actions button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.avatar-modal-actions button:focus-visible {
+  outline: 3px solid rgba(165, 200, 255, 0.8);
+  outline-offset: 2px;
 }
 
 .channel-name {
@@ -734,7 +777,7 @@ p {
   outline: none;
 }
 
-.video-upload-form > button[type="submit"] {
+.video-upload-form > button[type='submit'] {
   margin-top: 1.25rem;
   padding: 0.65rem 1.25rem;
   border: 1px solid var(--electric-blue);
@@ -748,12 +791,12 @@ p {
     transform 160ms ease;
 }
 
-.video-upload-form > button[type="submit"]:hover:not(:disabled) {
+.video-upload-form > button[type='submit']:hover:not(:disabled) {
   background: #bdd7f2;
   transform: translateY(-1px);
 }
 
-.video-upload-form > button[type="submit"]:disabled {
+.video-upload-form > button[type='submit']:disabled {
   cursor: not-allowed;
   opacity: 0.55;
 }
@@ -1029,7 +1072,7 @@ p {
     padding-inline: 0.85rem;
   }
 
-  .App-header > nav[aria-label="Navegación principal"] {
+  .App-header > nav[aria-label='Navegación principal'] {
     justify-content: stretch;
   }
 

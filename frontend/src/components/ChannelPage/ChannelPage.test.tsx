@@ -110,7 +110,7 @@ it('opens the avatar editor from the profile picture and hides inputs in the cha
   await fireEvent.click(screen.getByRole('button', { name: 'Editar foto de perfil' }));
 
   expect(screen.getByRole('dialog', { name: 'Editar foto de perfil' })).toBeInTheDocument();
-  expect(screen.getByLabelText('URL de la foto')).toBeInTheDocument();
+  expect(screen.queryByLabelText('URL de la foto')).not.toBeInTheDocument();
   expect(screen.getByLabelText(/Seleccionar archivo de avatar/i)).toBeInTheDocument();
 });
 
