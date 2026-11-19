@@ -12,14 +12,14 @@
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   --matte-black: #000000;
-  --surface: #1e1e1e; /* Ligeramente más oscuro para contrastar con negro puro */
+  --surface: #1e1e1e;
   --surface-raised: #2a2a2a;
   --surface-hover: #333333;
   --electric-blue: #6897bb;
   --electric-blue-bright: #a9c7e8;
   --yellow: #ffc66d;
   --yellow-soft: #ffd580;
-  --text-muted: #aeb5c0; /* Cambiado a un gris claro para que sea legible en fondo negro */
+  --text-muted: #aeb5c0;
   --border: #606366;
   --shadow: 0 18px 45px rgba(0, 0, 0, 0.28);
 }
@@ -34,7 +34,7 @@ body {
   min-height: 100vh;
   margin: 0;
   background: var(--matte-black);
-  color: #ffffff; /* Asegura que el texto general sea blanco */
+  color: #ffffff;
 }
 
 button,
@@ -60,7 +60,7 @@ input:focus-visible {
   align-items: center;
   gap: 1.75rem;
   padding: 1.5rem clamp(1rem, 4vw, 4rem) 4rem;
-  color: #ffffff; /* Cambiado a blanco para visibilidad */
+  color: #ffffff;
 }
 
 .App-header > nav[aria-label='Navegación principal'] {
@@ -109,12 +109,63 @@ input:focus-visible {
   background: #bdd7f2;
 }
 
-.App-logo {
-  width: min(220px, 42vw);
-  height: auto;
-  max-height: 84px;
-  object-fit: contain;
-  filter: drop-shadow(0 0 18px rgba(47, 140, 255, 0.3));
+.brand-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  color: #ffffff;
+  text-decoration: none;
+  transition:
+    filter 160ms ease,
+    transform 160ms ease;
+  filter: drop-shadow(0 0 16px rgba(250, 204, 21, 0.35));
+}
+
+.brand-logo:hover {
+  filter: drop-shadow(0 0 20px rgba(250, 204, 21, 0.5));
+  transform: translateY(-1px);
+}
+
+.brand-logo:focus-visible {
+  border-radius: 0.5rem;
+  outline: 3px solid var(--yellow);
+  outline-offset: 4px;
+}
+
+.brand-logo-icon {
+  flex: 0 0 auto;
+  filter: drop-shadow(0 0 8px rgba(250, 204, 21, 0.3));
+}
+
+.brand-logo-text {
+  display: inline-flex;
+  align-items: baseline;
+  font-size: 1.5rem;
+  font-weight: 800;
+  font-family: 'Space Grotesk', Inter, ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+.brand-logo-large {
+  gap: 1.25rem;
+  margin: 0 auto 2.5rem;
+}
+
+.brand-logo-large .brand-logo-text {
+  font-size: 4rem;
+}
+
+.brand-logo-cube {
+  color: #ffffff;
+  text-shadow: 0 0 14px rgba(255, 255, 255, 0.18);
+}
+
+.brand-logo-tube {
+  background: linear-gradient(135deg, #fde047 0%, #f59e0b 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
 
 .App-header section,
@@ -126,6 +177,10 @@ input:focus-visible {
 .App-header > .video-detail,
 .App-header > .channel-page {
   text-align: left;
+}
+
+.home-page-with-brand {
+  margin-top: -1.25rem;
 }
 
 h1,

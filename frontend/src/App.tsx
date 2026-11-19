@@ -9,6 +9,7 @@ import type { User } from './types/channel';
 import { checkAuth, logout, setAuthenticatedUser, setChannel, useAuthStore } from './store/useAuthStore';
 import { CreateChannel } from './pages/CreateChannel';
 import { Header } from './components/Header/Header';
+import { BrandLogo } from './components/BrandLogo';
 import { VideoAnalytics } from './pages/VideoAnalytics';
 import { getEnv } from './utils/Env';
 
@@ -154,7 +155,7 @@ function App() {
   return (
     <div className="App">
       <header className="App-header">
-        <img src="/protube-logo-removebg-preview.png" className="App-logo" alt="ProTube" />
+        {window.location.pathname !== '/' && <BrandLogo />}
         <Header
           user={auth.user}
           channel={auth.channel}
