@@ -5,6 +5,7 @@ import type { Video } from '../types/video';
 export type BackendVideo = Omit<Video, 'id'> & {
   id?: string | number;
   video_id?: string | number;
+  thumbnail_url?: string | null;
 };
 
 type VideoStoreState = {
@@ -24,12 +25,16 @@ function emit() {
 export function normalizeVideo(video: BackendVideo): Video {
   const mediaBaseUrl = getEnv().MEDIA_BASE_URL;
   const url = video.url.startsWith('/media/') ? `${mediaBaseUrl}/${video.url.slice('/media/'.length)}` : video.url;
+  const thumbnailUrl = video.thumbnail_url?.startsWith('/media/')
+    ? `${mediaBaseUrl}/${video.thumbnail_url.slice('/media/'.length)}`
+    : video.thumbnail_url ?? undefined;
 
   return {
     id: String(video.id ?? video.video_id),
     title: video.title,
     description: video.description,
     url,
+    thumbnailUrl,
     duration: video.duration,
     views: video.views ?? 0,
     likes: video.likes ?? 0,
@@ -91,6 +96,7 @@ export async function uploadVideo(video: UploadVideo): Promise<Video> {
   formData.append('description', video.description);
   formData.append('author', video.author);
   formData.append('duration', String(video.duration));
+  if (video.thumbnail) formData.append('thumbnail', video.thumbnail);
 
   const response = await fetch(`${getEnv().API_BASE_URL}/videos/upload`, {
     method: 'POST',
@@ -110,6 +116,7 @@ export async function uploadVideoToChannel(video: UploadVideo & { channelId: str
   formData.append('title', video.title);
   formData.append('description', video.description);
   formData.append('duration', String(video.duration));
+  if (video.thumbnail) formData.append('thumbnail', video.thumbnail);
   const response = await fetch(`${getEnv().API_BASE_URL}/channels/${video.channelId}/videos`, {
     method: 'POST',
     credentials: 'include',
@@ -129,4 +136,5 @@ export type UploadVideo = {
   description: string;
   duration: number;
   author: string;
+  thumbnail?: File;
 };

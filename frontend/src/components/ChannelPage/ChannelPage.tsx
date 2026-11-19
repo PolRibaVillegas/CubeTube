@@ -25,6 +25,8 @@ export function ChannelPage({ userId, onVideoSelect, onBack }: Props) {
   const [description, setDescription] = useState('');
   const [url, setUrl] = useState('');
   const [file, setFile] = useState<File | null>(null);
+  const [thumbnail, setThumbnail] = useState<File | null>(null);
+  const [thumbnailPreview, setThumbnailPreview] = useState('');
   const [duration, setDuration] = useState('');
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
@@ -66,6 +68,14 @@ export function ChannelPage({ userId, onVideoSelect, onBack }: Props) {
       active = false;
     };
   }, [userId, auth.user?.user_id]);
+
+  useEffect(() => {
+    return () => {
+      if (thumbnailPreview && typeof URL.revokeObjectURL === 'function') {
+        URL.revokeObjectURL(thumbnailPreview);
+      }
+    };
+  }, [thumbnailPreview]);
 
   if (error) {
     return (
@@ -158,6 +168,9 @@ export function ChannelPage({ userId, onVideoSelect, onBack }: Props) {
       if (!file && !url) {
         throw new Error('Selecciona un archivo de vídeo o indica una URL.');
       }
+      if (!file && thumbnail) {
+        throw new Error('La miniatura requiere subir un archivo de vídeo.');
+      }
       const video = file
         ? typeof uploadVideoToChannel === 'function'
           ? await uploadVideoToChannel({
@@ -167,6 +180,7 @@ export function ChannelPage({ userId, onVideoSelect, onBack }: Props) {
               duration: Number(duration) || 0,
               author: user.user_id,
               channelId: channel.channel_id,
+              ...(thumbnail ? { thumbnail } : {}),
             })
           : await uploadVideo({
               file,
@@ -174,6 +188,7 @@ export function ChannelPage({ userId, onVideoSelect, onBack }: Props) {
               description,
               duration: Number(duration) || 0,
               author: user.user_id,
+              ...(thumbnail ? { thumbnail } : {}),
             })
         : await createVideo({
             title,
@@ -196,8 +211,12 @@ export function ChannelPage({ userId, onVideoSelect, onBack }: Props) {
       setUrl('');
       setDuration('');
       setFile(null);
+      setThumbnail(null);
+      setThumbnailPreview('');
       const fileInput = document.getElementById('video-file') as HTMLInputElement | null;
       if (fileInput) fileInput.value = '';
+      const thumbnailInput = document.getElementById('video-thumbnail') as HTMLInputElement | null;
+      if (thumbnailInput) thumbnailInput.value = '';
       setIsUploadOpen(false);
     } catch (uploadFailure: unknown) {
       setUploadError(uploadFailure instanceof Error ? uploadFailure.message : 'No se ha podido subir el vídeo.');
@@ -295,13 +314,56 @@ export function ChannelPage({ userId, onVideoSelect, onBack }: Props) {
                 />
               </div>
               <div className="form-field">
+                <label htmlFor="video-file">Archivo de vídeo</label>
                 <StyledFileInput
                   id="video-file"
                   accept="video/mp4,video/webm,video/ogg,video/quicktime"
                   label="Seleccionar archivo de vídeo"
                   selectedName={file?.name}
+                  emptyText="Haz clic o arrastra aquí tu vídeo"
+                  helpText="Formatos: MP4, WebM, MOV"
+                  icon="video"
                   onChange={(event) => setFile(event.target.files?.[0] ?? null)}
                 />
+              </div>
+              <div className="form-field">
+                <label htmlFor="video-thumbnail">Miniatura / Portada (opcional)</label>
+                <StyledFileInput
+                  id="video-thumbnail"
+                  accept="image/png,image/jpeg,image/webp"
+                  label="Seleccionar miniatura del vídeo"
+                  selectedName={thumbnail?.name}
+                  emptyText="Haz clic o arrastra aquí la miniatura"
+                  selectedText="Cambiar imagen de miniatura"
+                  helpText="Imagen de portada (PNG, JPG, WebP)"
+                  icon="image"
+                  onChange={(event) => {
+                    const selected = event.target.files?.[0] ?? null;
+                    setThumbnail(selected);
+                    setThumbnailPreview(
+                      selected && typeof URL.createObjectURL === 'function'
+                        ? URL.createObjectURL(selected)
+                        : ''
+                    );
+                  }}
+                />
+                {thumbnailPreview && (
+                  <div className="video-thumbnail-preview">
+                    <img src={thumbnailPreview} alt="Vista previa de la miniatura" />
+                    <button
+                      type="button"
+                      className="video-thumbnail-remove"
+                      onClick={() => {
+                        setThumbnail(null);
+                        setThumbnailPreview('');
+                        const input = document.getElementById('video-thumbnail') as HTMLInputElement | null;
+                        if (input) input.value = '';
+                      }}
+                    >
+                      Quitar miniatura
+                    </button>
+                  </div>
+                )}
               </div>
               <div className="form-field">
                 <label htmlFor="video-url">URL del vídeo</label>

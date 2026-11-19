@@ -44,6 +44,7 @@ public class VideosController {
             @RequestPart(value = "description", required = false) String description,
             @RequestPart("author") String author,
             @RequestPart(value = "duration", required = false) String duration,
+            @RequestPart(value = "thumbnail", required = false) MultipartFile thumbnail,
             HttpSession session
     ) {
         Integer userId = (Integer) session.getAttribute("userId");
@@ -54,10 +55,9 @@ public class VideosController {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(videoService.uploadVideo(file, title, description, author, duration));
+                .body(videoService.uploadVideo(file, thumbnail, title, description, author, duration));
     }
 
-    // 1. As a registered user, I want to view the statistics of one of my published videos
     @GetMapping("/{video_id}/statistics")
     public ResponseEntity<VideosInformation> getVideoStatistics(
             @PathVariable("video_id") String video_id,
@@ -89,7 +89,6 @@ public class VideosController {
         return ResponseEntity.ok(java.util.Map.of("likes", likes));
     }
 
-    // 2. As a user, I want to search videos in the search bar by title or keywords
     @GetMapping("/search")
     @ResponseStatus(HttpStatus.OK)
     public List<VideosInformation> searchVideos(@RequestParam String query) {

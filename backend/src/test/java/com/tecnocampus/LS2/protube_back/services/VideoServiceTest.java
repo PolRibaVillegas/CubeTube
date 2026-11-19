@@ -11,6 +11,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class VideoServiceTest {
@@ -56,10 +57,36 @@ class VideoServiceTest {
                 new VideosInformation("0", "Lesson", "Description", "/media/0.mp4", 12.5, 0, 0),
                 created
         );
-        assertEquals(new byte[] {1, 2, 3}, Files.readAllBytes(storeDirectory.resolve("0.mp4")));
+        assertArrayEquals(new byte[] {1, 2, 3}, Files.readAllBytes(storeDirectory.resolve("0.mp4")));
         assertEquals(
                 "Lesson",
                 new ObjectMapper().readTree(storeDirectory.resolve("0.json").toFile()).path("title").asText()
+        );
+    }
+
+    @Test
+    void shouldStoreUploadedThumbnail(@TempDir Path storeDirectory) throws IOException {
+        VideoService videoService = new VideoService(storeDirectory.toString(), new ObjectMapper());
+        MockMultipartFile file = new MockMultipartFile(
+                "file", "lesson.mp4", "video/mp4", new byte[] {1, 2, 3}
+        );
+        MockMultipartFile thumbnail = new MockMultipartFile(
+                "thumbnail", "cover.webp", "image/webp", new byte[] {4, 5, 6}
+        );
+
+        VideosInformation created = videoService.uploadVideo(
+                file, thumbnail, "Lesson", "Description", "1", "12.5"
+        );
+
+        assertEquals("/media/0.thumb.webp", created.thumbnail_url());
+        assertArrayEquals(
+                new byte[] {4, 5, 6},
+                Files.readAllBytes(storeDirectory.resolve("0.thumb.webp"))
+        );
+        assertEquals(
+                "/media/0.thumb.webp",
+                new ObjectMapper().readTree(storeDirectory.resolve("0.json").toFile())
+                        .path("thumbnail_url").asText()
         );
     }
 

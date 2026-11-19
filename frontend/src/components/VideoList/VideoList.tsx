@@ -64,23 +64,31 @@ export function VideoList({
                     onClick={() => onVideoSelect?.(video)}
                     aria-label={`Ver ${video.title}`}
                   >
-                    <video
-                      muted
-                      playsInline
-                      preload="metadata"
-                      src={video.url}
-                      aria-label={`Reproducir ${video.title}`}
-                      onMouseEnter={(event) => {
-                        const preview = event.currentTarget;
-                        preview.muted = true;
-                        void preview.play().catch(() => undefined);
-                      }}
-                      onMouseLeave={(event) => {
-                        const preview = event.currentTarget;
-                        preview.pause();
-                        preview.currentTime = 0;
-                      }}
-                    />
+                    {video.thumbnailUrl ? (
+                      <img
+                        src={video.thumbnailUrl}
+                        alt={`Miniatura de ${video.title}`}
+                        className="video-card-thumbnail"
+                      />
+                    ) : (
+                      <video
+                        muted
+                        playsInline
+                        preload="metadata"
+                        src={video.url}
+                        aria-label={`Reproducir ${video.title}`}
+                        onMouseEnter={(event) => {
+                          const preview = event.currentTarget;
+                          preview.muted = true;
+                          void preview.play().catch(() => undefined);
+                        }}
+                        onMouseLeave={(event) => {
+                          const preview = event.currentTarget;
+                          preview.pause();
+                          preview.currentTime = 0;
+                        }}
+                      />
+                    )}
                     <h3>{video.title}</h3>
                   </button>
                 </article>

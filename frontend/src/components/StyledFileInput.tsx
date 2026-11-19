@@ -5,10 +5,24 @@ type Props = {
   label: string;
   accept: string;
   selectedName?: string | null;
+  emptyText?: string;
+  selectedText?: string;
+  helpText?: string;
+  icon?: 'upload' | 'video' | 'image';
   onChange: (event: ChangeEvent<HTMLInputElement>) => void;
 };
 
-export function StyledFileInput({ id, label, accept, selectedName, onChange }: Props) {
+export function StyledFileInput({
+  id,
+  label,
+  accept,
+  selectedName,
+  emptyText = 'Haz clic para seleccionar o arrastra un archivo',
+  selectedText = 'Cambiar archivo seleccionado',
+  helpText,
+  icon = 'upload',
+  onChange,
+}: Props) {
   return (
     <div className="styled-file-input">
       <input
@@ -32,14 +46,31 @@ export function StyledFileInput({ id, label, accept, selectedName, onChange }: P
           strokeLinecap="round"
           strokeLinejoin="round"
         >
-          <path d="M12 16V4" />
-          <path d="m7 9 5-5 5 5" />
-          <path d="M5 20h14" />
+          {icon === 'upload' && (
+            <>
+              <path d="M12 16V4" />
+              <path d="m7 9 5-5 5 5" />
+              <path d="M5 20h14" />
+            </>
+          )}
+          {icon === 'video' && (
+            <>
+              <rect x="3" y="6" width="13" height="12" rx="2" />
+              <path d="m16 10 5-3v10l-5-3z" />
+            </>
+          )}
+          {icon === 'image' && (
+            <>
+              <rect x="3" y="4" width="18" height="16" rx="2" />
+              <circle cx="8.5" cy="9" r="1.5" />
+              <path d="m3 17 5-5 4 4 3-3 6 6" />
+            </>
+          )}
         </svg>
-        <span>{selectedName ? 'Cambiar archivo seleccionado' : 'Haz clic para seleccionar o arrastra un archivo'}</span>
+        <span>{selectedName ? selectedText : emptyText}</span>
       </label>
       <p className="styled-file-input-name" aria-live="polite">
-        {selectedName ? `Archivo seleccionado: ${selectedName}` : 'No hay ningún archivo seleccionado'}
+        {selectedName ? `Archivo seleccionado: ${selectedName}` : helpText ?? 'No hay ningún archivo seleccionado'}
       </p>
     </div>
   );

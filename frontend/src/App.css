@@ -609,11 +609,49 @@ p {
   object-fit: cover;
 }
 
+.video-card-thumbnail {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 14px 14px 0 0;
+  object-fit: cover;
+}
+
 .video-card h3 {
   margin: 0.25rem 0 0.35rem;
   color: var(--yellow);
   font-size: 1rem;
   line-height: 1.35;
+}
+
+.video-thumbnail-preview {
+  display: grid;
+  gap: 0.65rem;
+  margin-top: 0.75rem;
+}
+
+.video-thumbnail-preview img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--border);
+  border-radius: 0.65rem;
+  object-fit: cover;
+}
+
+.video-thumbnail-remove {
+  justify-self: start;
+  padding: 0.45rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  color: #ffffff;
+  background: var(--surface-raised);
+  cursor: pointer;
+}
+
+.video-thumbnail-remove:hover {
+  border-color: var(--yellow);
+  background: var(--surface-hover);
 }
 
 .video-player {

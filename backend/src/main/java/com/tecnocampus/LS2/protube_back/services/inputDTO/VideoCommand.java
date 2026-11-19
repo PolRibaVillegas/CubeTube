@@ -5,6 +5,7 @@ public record VideoCommand(
         String description,
         String url,
         double duration,
-        String author
+        String author,
+        String thumbnailUrl
 ) {
 }

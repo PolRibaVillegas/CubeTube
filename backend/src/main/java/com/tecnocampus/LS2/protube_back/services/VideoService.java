@@ -101,6 +101,9 @@ public class VideoService {
         metadata.put("title", command.title());
         metadata.put("duration", command.duration());
         metadata.put("url", command.url());
+        if (command.thumbnailUrl() != null && !command.thumbnailUrl().isBlank()) {
+            metadata.put("thumbnail_url", command.thumbnailUrl());
+        }
         metadata.put("author", command.author() == null ? "" : command.author());
         ObjectNode meta = metadata.putObject("meta");
         meta.put("description", command.description() == null ? "" : command.description());
@@ -119,6 +122,7 @@ public class VideoService {
                 command.title(),
                 command.description() == null ? "" : command.description(),
                 command.url(),
+                command.thumbnailUrl(),
                 command.duration(),
                 0,
                 0
@@ -127,6 +131,17 @@ public class VideoService {
 
     public VideosInformation uploadVideo(
             MultipartFile file,
+            String title,
+            String description,
+            String author,
+            String durationText
+    ) {
+        return uploadVideo(file, null, title, description, author, durationText);
+    }
+
+    public VideosInformation uploadVideo(
+            MultipartFile file,
+            MultipartFile thumbnail,
             String title,
             String description,
             String author,
@@ -146,20 +161,33 @@ public class VideoService {
 
         validateUploadAuthor(author);
         String extension = supportedExtension(file);
+        String thumbnailExtension = thumbnail == null || thumbnail.isEmpty()
+                ? null
+                : supportedThumbnailExtension(thumbnail);
         String id = nextVideoId();
         Path mediaFile = storeDirectory.resolve(id + extension);
+        Path thumbnailFile = thumbnailExtension == null ? null : storeDirectory.resolve(id + ".thumb" + thumbnailExtension);
         Path metadataFile = storeDirectory.resolve(id + ".json");
         double duration = parseDuration(durationText);
         String mediaUrl = "/media/" + mediaFile.getFileName();
+        String thumbnailUrl = thumbnailFile == null ? null : "/media/" + thumbnailFile.getFileName();
 
         try {
             file.transferTo(mediaFile);
-            writeMetadata(metadataFile, id, title, description, mediaUrl, duration, author);
+            if (thumbnailFile != null) {
+                thumbnail.transferTo(thumbnailFile);
+            }
+            writeMetadata(metadataFile, id, title, description, mediaUrl, thumbnailUrl, duration, author);
             addVideoToAuthor(author, id);
-            return new VideosInformation(id, title, description == null ? "" : description, mediaUrl, duration, 0, 0);
+            return new VideosInformation(
+                    id, title, description == null ? "" : description, mediaUrl, thumbnailUrl, duration, 0, 0
+            );
         } catch (IOException | RuntimeException exception) {
             try {
                 Files.deleteIfExists(mediaFile);
+                if (thumbnailFile != null) {
+                    Files.deleteIfExists(thumbnailFile);
+                }
                 Files.deleteIfExists(metadataFile);
             } catch (IOException cleanupException) {
                 LOG.warn("Unable to clean up failed video upload {}", id, cleanupException);
@@ -186,6 +214,21 @@ public class VideoService {
         return extension;
     }
 
+    private String supportedThumbnailExtension(MultipartFile file) {
+        String originalFilename = file.getOriginalFilename();
+        String extension = "";
+        if (originalFilename != null) {
+            int dot = originalFilename.lastIndexOf('.');
+            if (dot >= 0) {
+                extension = originalFilename.substring(dot).toLowerCase(Locale.ROOT);
+            }
+        }
+        if (!List.of(".png", ".jpg", ".jpeg", ".webp").contains(extension)) {
+            throw new IllegalArgumentException("Unsupported thumbnail format. Use png, jpg, jpeg or webp");
+        }
+        return extension;
+    }
+
     private double parseDuration(String durationText) {
         if (durationText == null || durationText.isBlank()) {
             return 0;
@@ -207,6 +250,7 @@ public class VideoService {
             String title,
             String description,
             String url,
+            String thumbnailUrl,
             double duration,
             String author
     ) throws IOException {
@@ -215,6 +259,9 @@ public class VideoService {
         metadata.put("title", title);
         metadata.put("duration", duration);
         metadata.put("url", url);
+        if (thumbnailUrl != null && !thumbnailUrl.isBlank()) {
+            metadata.put("thumbnail_url", thumbnailUrl);
+        }
         metadata.put("author", author == null ? "" : author);
         ObjectNode meta = metadata.putObject("meta");
         meta.put("description", description == null ? "" : description);
@@ -322,6 +369,7 @@ public class VideoService {
                     requiredText(metadata, "title", metadataFile),
                     meta.path("description").asText(""),
                     metadata.path("url").asText("/media/" + id + ".mp4"),
+                    metadata.path("thumbnail_url").asText(null),
                     metadata.path("duration").asDouble(0),
                     meta.path("view_count").asInt(0),
                     meta.path("like_count").asInt(0)
