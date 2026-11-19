@@ -137,6 +137,16 @@ describe('VideoList', () => {
     expect(video).toHaveProperty('currentTime', 0);
   });
 
+  it('renders a thumbnail instead of the video preview when available', () => {
+    const videoWithThumbnail = { ...videos[0], thumbnailUrl: '/media/video-1.thumb.webp' };
+
+    render(<VideoList videos={[videoWithThumbnail]} />);
+
+    expect(screen.getByRole('img', { name: 'Miniatura de Primer video' }))
+      .toHaveAttribute('src', '/media/video-1.thumb.webp');
+    expect(screen.queryByLabelText('Reproducir Primer video')).not.toBeInTheDocument();
+  });
+
   it('reveals 18 more videos each time View more is clicked', () => {
     const manyVideos: Video[] = Array.from({ length: 30 }, (_, index) => ({
       id: `video-${index}`,

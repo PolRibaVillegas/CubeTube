@@ -100,6 +100,32 @@ it('uploads a selected video file as multipart data', async () => {
   );
 });
 
+it('previews and uploads a selected thumbnail with the video', async () => {
+  Object.defineProperty(URL, 'createObjectURL', {
+    configurable: true,
+    value: jest.fn(() => 'blob:thumbnail'),
+  });
+  render(<ChannelPage userId="1" onVideoSelect={jest.fn()} onBack={jest.fn()} />);
+  await screen.findByRole('heading', { name: 'victor' });
+
+  await userEvent.click(screen.getByRole('button', { name: 'Subir vídeo' }));
+  const file = new File(['video'], 'lesson.mp4', { type: 'video/mp4' });
+  const thumbnail = new File(['thumbnail'], 'cover.webp', { type: 'image/webp' });
+  fireEvent.change(screen.getByLabelText(/Seleccionar archivo de vídeo/i), { target: { files: [file] } });
+  fireEvent.change(screen.getByLabelText(/Seleccionar miniatura del vídeo/i), { target: { files: [thumbnail] } });
+
+  await waitFor(() =>
+    expect(screen.getByRole('img', { name: 'Vista previa de la miniatura' })).toBeInTheDocument()
+  );
+
+  fireEvent.change(screen.getByLabelText('Título'), { target: { value: 'Archivo nuevo' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Subir vídeo' }));
+
+  await waitFor(() =>
+    expect(mockedUploadVideo).toHaveBeenCalledWith(expect.objectContaining({ file, thumbnail }))
+  );
+});
+
 it('opens the avatar editor from the profile picture and hides inputs in the channel view', async () => {
   render(<ChannelPage userId="1" onVideoSelect={jest.fn()} onBack={jest.fn()} />);
   await screen.findByRole('heading', { name: 'victor' });
