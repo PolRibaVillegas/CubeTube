@@ -3,7 +3,7 @@ import { useSyncExternalStore } from 'react';
 import { getEnv } from '../utils/Env';
 import type { Channel, User } from '../types/channel';
 type AuthState = { user: User | null; channel: Channel | null; isLoading: boolean; error: string | null };
-const state: AuthState = { user: null, channel: null, isLoading: true, error: null };
+let state: AuthState = { user: null, channel: null, isLoading: true, error: null };
 const listeners = new Set<() => void>();
 let checked = false;
 
@@ -19,15 +19,15 @@ async function request(path: string, init?: RequestInit) {
 
 export async function checkAuth() {
   try {
-    state.user = await request('/auth/me');
+    const user = (await request('/auth/me')) as User | null;
     const channelResponse = await fetch(`${getEnv().API_BASE_URL}/channels/me`, { credentials: 'include' });
-    state.channel = channelResponse.status === 204 ? null : channelResponse.ok ? await channelResponse.json() : null;
-    state.error = null;
+    const channel =
+      channelResponse.status === 204 ? null : channelResponse.ok ? await channelResponse.json() : null;
+    state = { ...state, user, channel, error: null };
   } catch {
-    state.user = null;
-    state.channel = null;
+    state = { ...state, user: null, channel: null };
   } finally {
-    state.isLoading = false;
+    state = { ...state, isLoading: false };
     emit();
   }
 }
@@ -38,7 +38,7 @@ export async function login(username: string, password: string): Promise<User> {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ username, password }),
   })) as User;
-  state.user = user;
+  state = { ...state, user };
   await checkAuth();
   return user;
 }
@@ -47,20 +47,18 @@ export async function logout() {
   try {
     await request('/auth/logout', { method: 'POST' });
   } finally {
-    state.user = null;
-    state.channel = null;
+    state = { ...state, user: null, channel: null };
     emit();
   }
 }
 
 export function setAuthenticatedUser(user: User) {
-  state.user = user;
-  state.isLoading = false;
+  state = { ...state, user, isLoading: false };
   emit();
 }
 
 export function setChannel(channel: Channel) {
-  state.channel = channel;
+  state = { ...state, channel };
   emit();
 }
 

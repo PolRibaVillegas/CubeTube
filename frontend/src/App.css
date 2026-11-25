@@ -875,6 +875,111 @@ p {
   background: var(--surface-raised);
 }
 
+.auth-page {
+  width: min(100%, 28rem);
+  padding: clamp(1.25rem, 4vw, 2rem);
+  border: 1px solid rgba(255, 198, 109, 0.45);
+  border-radius: 0.8rem;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.auth-page > .back-button {
+  margin: 0 0 1.25rem;
+  border-color: var(--yellow);
+  color: var(--yellow);
+}
+
+.auth-page > .back-button:hover {
+  background: rgba(255, 198, 109, 0.12);
+}
+
+.auth-page h1 {
+  margin: 0;
+  color: var(--yellow);
+}
+
+.auth-page > p {
+  margin: 0.5rem 0 1.5rem;
+  color: var(--yellow-soft);
+}
+
+.auth-page form {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.auth-page form label {
+  color: var(--yellow);
+  font-weight: 700;
+}
+
+.auth-page form input {
+  width: 100%;
+  min-height: 2.75rem;
+  margin-bottom: 0.5rem;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid rgba(255, 198, 109, 0.55);
+  border-radius: 0.5rem;
+  color: #ffffff;
+  background: #111111;
+}
+
+.auth-page form input:hover,
+.auth-page form input:focus {
+  border-color: var(--yellow);
+}
+
+.auth-page form > button[type='submit'] {
+  min-height: 2.75rem;
+  margin-top: 0.5rem;
+  padding: 0.65rem 1rem;
+  border: 1px solid var(--yellow);
+  border-radius: 0.5rem;
+  color: var(--matte-black);
+  background: var(--yellow);
+  cursor: pointer;
+  font-weight: 800;
+  transition:
+    background 160ms ease,
+    transform 160ms ease;
+}
+
+.auth-page form > button[type='submit']:hover:not(:disabled) {
+  background: var(--yellow-soft);
+  transform: translateY(-1px);
+}
+
+.auth-page form > button[type='submit']:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.auth-page > button:not(.back-button) {
+  width: 100%;
+  margin-top: 1rem;
+  padding: 0.65rem 1rem;
+  border: 1px solid rgba(255, 198, 109, 0.65);
+  border-radius: 0.5rem;
+  color: var(--yellow);
+  background: transparent;
+  cursor: pointer;
+  font-weight: 700;
+  transition:
+    background 160ms ease,
+    border-color 160ms ease;
+}
+
+.auth-page > button:not(.back-button):hover {
+  border-color: var(--yellow);
+  background: rgba(255, 198, 109, 0.12);
+}
+
+.auth-page [role='alert'] {
+  margin: 0.25rem 0;
+  color: #ff8a80;
+}
+
 .video-upload-form {
   width: 100%;
   max-width: 56rem;
