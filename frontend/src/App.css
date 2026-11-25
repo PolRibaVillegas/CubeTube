@@ -657,11 +657,123 @@ p {
 .video-player {
   display: block;
   width: 100%;
-  max-height: 70vh;
+  aspect-ratio: 16 / 9;
+  max-height: none;
   border: 1px solid var(--electric-blue);
   border-radius: 0.7rem;
   background: #050608;
   box-shadow: var(--shadow);
+  object-fit: contain;
+}
+
+.video-watch-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(17rem, 3fr);
+  gap: clamp(1.5rem, 3vw, 2.5rem);
+  align-items: start;
+}
+
+.video-main-column,
+.related-videos {
+  min-width: 0;
+}
+
+.video-main-column .video-information {
+  padding-bottom: 0;
+}
+
+.video-main-column .video-information h1 {
+  margin-bottom: 1.15rem;
+  font-size: clamp(1.25rem, 2vw, 1.7rem);
+  line-height: 1.25;
+}
+
+.related-videos {
+  padding-top: 0;
+}
+
+.related-videos h2 {
+  margin: 0 0 1rem;
+  font-size: 1.15rem;
+}
+
+.related-video-list {
+  display: grid;
+  gap: 1rem;
+}
+
+.related-video-card {
+  display: grid;
+  grid-template-columns: minmax(8rem, 42%) minmax(0, 1fr);
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  text-align: left;
+  background: transparent;
+  cursor: pointer;
+}
+
+.related-video-card:hover .related-video-metadata strong {
+  color: var(--yellow-soft);
+}
+
+.related-video-thumbnail {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 0.45rem;
+  background: #050608;
+}
+
+.related-video-thumbnail video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.video-duration {
+  position: absolute;
+  right: 0.35rem;
+  bottom: 0.35rem;
+  padding: 0.15rem 0.3rem;
+  border-radius: 0.2rem;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.82);
+  font-size: 0.7rem;
+  font-weight: 750;
+}
+
+.related-video-metadata {
+  display: grid;
+  align-content: start;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.related-video-metadata strong,
+.related-video-metadata span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.related-video-metadata strong {
+  display: -webkit-box;
+  color: #fff;
+  font-size: 0.9rem;
+  line-height: 1.3;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.related-video-metadata span {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  line-height: 1.3;
+  white-space: nowrap;
 }
 
 .back-button,
@@ -978,11 +1090,23 @@ p {
   flex-wrap: wrap;
 }
 
+.video-action-buttons {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
 .channel-information {
   display: flex;
   align-items: center;
   gap: 0.75rem;
   flex-wrap: wrap;
+}
+
+.channel-details {
+  display: grid;
+  gap: 0.1rem;
 }
 
 .channel-information span {
@@ -1015,6 +1139,25 @@ p {
   color: #ffffff;
   font-size: 1.3rem;
   line-height: 1;
+}
+
+.share-button,
+.stats-button,
+.subscribe-button {
+  white-space: nowrap;
+}
+
+.subscribe-button {
+  padding: 0.2rem 0.55rem !important;
+  border: 0 !important;
+  color: var(--electric-blue-bright) !important;
+  background: transparent !important;
+  font-size: 0.8rem;
+}
+
+.subscribe-button:hover {
+  color: var(--yellow-soft) !important;
+  transform: none !important;
 }
 
 .like-button:disabled,
@@ -1195,9 +1338,24 @@ p {
     flex-direction: column;
   }
 
+  .video-watch-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .related-videos {
+    padding-top: 1rem;
+  }
+
   .channel-information {
-    align-items: flex-start;
-    flex-direction: column;
+    align-items: center;
+  }
+
+  .video-action-buttons {
+    width: 100%;
+  }
+
+  .video-action-buttons button {
+    flex: 1;
   }
 
   .comment-replies {
