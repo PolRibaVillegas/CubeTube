@@ -7,6 +7,12 @@ module.exports = {
   collectCoverage: true,
   coverageReporters: ['json', 'html'],
   coverageThreshold: {
+    './src/App.tsx': {
+      branches: 80,
+      functions: 100,
+      lines: 100,
+      statements: 100,
+    },
     './src/components/VideoDetail/VideoDetail.tsx': {
       functions: 75,
     },

@@ -42,6 +42,10 @@ class VideoServiceTest {
                 )),
                 videoService.getVideos()
         );
+        assertEquals(
+                new VideosInformation("7", "Test video", "A test video", "/media/7.mp4", 12.5, 42, 6),
+                videoService.getVideo("7")
+        );
     }
 
     @Test

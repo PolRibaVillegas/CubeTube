@@ -393,12 +393,16 @@ public class VideoService {
         return value.asText();
     }
 
-    public VideosInformation getVideoStatistics(String video_id) {
-        Path metadataFile = storeDirectory.resolve(video_id + ".json");
+    public VideosInformation getVideo(String videoId) {
+        Path metadataFile = storeDirectory.resolve(videoId + ".json");
         if (!Files.isRegularFile(metadataFile)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Video not found");
         }
         return readVideoMetadata(metadataFile);
+    }
+
+    public VideosInformation getVideoStatistics(String video_id) {
+        return getVideo(video_id);
     }
 
     public VideoCreatorInformation getVideoCreator(String videoId) {

@@ -27,6 +27,11 @@ public class VideosController {
         return ResponseEntity.ok().body(videoService.getVideos());
     }
 
+    @GetMapping("/{video_id}")
+    public ResponseEntity<VideosInformation> getVideo(@PathVariable("video_id") String videoId) {
+        return ResponseEntity.ok(videoService.getVideo(videoId));
+    }
+
     @PostMapping("")
     public ResponseEntity<VideosInformation> createVideo(@RequestBody VideoCommand videoCommand, HttpSession session) {
         Integer userId = (Integer) session.getAttribute("userId");

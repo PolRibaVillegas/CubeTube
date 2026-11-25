@@ -13,6 +13,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verify;
 
 @ExtendWith(MockitoExtension.class)
 class VideosControllerTest {
@@ -33,5 +34,14 @@ class VideosControllerTest {
         );
         when(videoService.getVideos()).thenReturn(videos);
         assertEquals(videos, videosController.getVideos().getBody());
+    }
+
+    @Test
+    void getVideo() {
+        VideosInformation video = new VideosInformation("video-1", "Video 1", "Description", "/media/video-1.mp4", 10, 2, 1);
+        when(videoService.getVideo("video-1")).thenReturn(video);
+
+        assertEquals(video, videosController.getVideo("video-1").getBody());
+        verify(videoService).getVideo("video-1");
     }
 }

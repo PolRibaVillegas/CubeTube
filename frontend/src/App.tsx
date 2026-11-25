@@ -12,6 +12,8 @@ import { Header } from './components/Header/Header';
 import { BrandLogo } from './components/BrandLogo';
 import { VideoAnalytics } from './pages/VideoAnalytics';
 import { getEnv } from './utils/Env';
+import { normalizeVideo } from './store/useVideoStore';
+import type { BackendVideo } from './store/useVideoStore';
 
 function getChannelUserId(pathname: string): string | null {
   const match = pathname.match(/^\/(?:channel|user)\/([^/]+)$/);
@@ -33,10 +35,10 @@ function App() {
   const [analyticsVideoId, setAnalyticsVideoId] = useState<string | null>(() =>
     getAnalyticsVideoId(window.location.pathname)
   );
-  const [watchVideoId, setWatchVideoId] = useState<string | null>(() =>
-    getWatchVideoId(window.location.pathname)
-  );
+  const [watchVideoId, setWatchVideoId] = useState<string | null>(() => getWatchVideoId(window.location.pathname));
   const [directVideo, setDirectVideo] = useState<Video | null>(null);
+  const [isVideoLoading, setIsVideoLoading] = useState(false);
+  const [videoLoadError, setVideoLoadError] = useState<string | null>(null);
   const [channelUserId, setChannelUserId] = useState<string | null>(() => getChannelUserId(window.location.pathname));
   const [isAuthRoute, setIsAuthRoute] = useState(() => window.location.pathname === '/auth');
   const [isCreateChannelRoute, setIsCreateChannelRoute] = useState(
@@ -61,22 +63,41 @@ function App() {
   }, []);
 
   useEffect(() => {
+    setVideoLoadError(null);
+    setIsVideoLoading(Boolean(watchVideoId));
     if (!watchVideoId) {
       setDirectVideo(null);
+      setIsVideoLoading(false);
       return;
     }
     let active = true;
-    void fetch(`${getEnv().API_BASE_URL}/videos/${encodeURIComponent(watchVideoId)}`)
-      .then(async (response) => {
+    const controller = new AbortController();
+    setDirectVideo(null);
+
+    const loadVideo = async () => {
+      try {
+        const response = await fetch(`${getEnv().API_BASE_URL}/videos/${encodeURIComponent(watchVideoId)}`, {
+          signal: controller.signal,
+          headers: { Accept: 'application/json' },
+        });
         if (!response.ok) throw new Error('No se ha podido cargar el vídeo.');
-        const video: Video = await response.json();
-        if (active) setDirectVideo(video);
-      })
-      .catch(() => {
-        if (active) setDirectVideo(null);
-      });
+        const video: BackendVideo = await response.json();
+        if (active) setDirectVideo(normalizeVideo(video));
+      } catch (error: unknown) {
+        if (error instanceof Error && error.name === 'AbortError') return;
+        if (active) {
+          setDirectVideo(null);
+          setVideoLoadError(error instanceof Error ? error.message : 'No se ha podido cargar el vídeo.');
+        }
+      } finally {
+        if (active) setIsVideoLoading(false);
+      }
+    };
+
+    void loadVideo();
     return () => {
       active = false;
+      controller.abort();
     };
   }, [watchVideoId]);
 
@@ -169,8 +190,10 @@ function App() {
         ) : watchVideoId ? (
           directVideo ? (
             <VideoDetail video={directVideo} onBack={goHome} onViewStatistics={viewStatistics} />
+          ) : videoLoadError ? (
+            <p role="alert">{videoLoadError}</p>
           ) : (
-            <p role="status">Cargando vídeo...</p>
+            isVideoLoading && <p role="status">Cargando vídeo...</p>
           )
         ) : analyticsVideoId ? (
           <VideoAnalytics videoId={analyticsVideoId} onBack={goHome} />
