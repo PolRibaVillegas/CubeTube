@@ -9,6 +9,7 @@ import com.tecnocampus.LS2.protube_back.domain.User;
 import com.tecnocampus.LS2.protube_back.persistance.UserRepository;
 import com.tecnocampus.LS2.protube_back.services.outputDTO.VideosInformation;
 import com.tecnocampus.LS2.protube_back.services.outputDTO.VideoCreatorInformation;
+import com.tecnocampus.LS2.protube_back.services.outputDTO.VideoStatisticsInformation;
 import com.tecnocampus.LS2.protube_back.services.inputDTO.VideoCommand;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -22,6 +23,9 @@ import org.springframework.web.server.ResponseStatusException;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
 import java.util.Locale;
 import java.util.List;
 import java.util.stream.Stream;
@@ -350,9 +354,11 @@ public class VideoService {
                 }
             }
             if (!removing) likedBy.add(userId);
-            meta.put("like_count", likedBy.size());
+            int likeCount = Math.max(0, meta.path("like_count").asInt(0));
+            likeCount = Math.max(0, likeCount + (removing ? -1 : 1));
+            meta.put("like_count", likeCount);
             objectMapper.writeValue(metadataFile.toFile(), metadata);
-            return likedBy.size();
+            return likeCount;
         } catch (IOException exception) {
             throw new IllegalStateException("Unable to update video like", exception);
         }
@@ -371,8 +377,8 @@ public class VideoService {
                     metadata.path("url").asText("/media/" + id + ".mp4"),
                     metadata.path("thumbnail_url").asText(null),
                     metadata.path("duration").asDouble(0),
-                    meta.path("view_count").asInt(0),
-                    meta.path("like_count").asInt(0)
+                    Math.max(0, meta.path("view_count").asInt(0)),
+                    Math.max(0, meta.path("like_count").asInt(0))
             );
         } catch (IOException | RuntimeException exception) {
             LOG.error("Unable to parse video metadata file {}", metadataFile, exception);
@@ -401,8 +407,64 @@ public class VideoService {
         return readVideoMetadata(metadataFile);
     }
 
-    public VideosInformation getVideoStatistics(String video_id) {
-        return getVideo(video_id);
+    public VideoStatisticsInformation getVideoStatistics(String videoId) {
+        VideosInformation video = getVideo(videoId);
+        Path metadataFile = storeDirectory.resolve(videoId + ".json");
+        try {
+            JsonNode viewDatesNode = objectMapper.readTree(metadataFile.toFile()).path("meta").path("view_dates");
+            if (!viewDatesNode.isMissingNode() && !viewDatesNode.isArray()) {
+                throw new IllegalStateException("Video view dates must be stored as an array");
+            }
+            List<LocalDate> viewDates = new ArrayList<>();
+            for (JsonNode dateNode : viewDatesNode) {
+                try {
+                    viewDates.add(LocalDate.parse(dateNode.asText()));
+                } catch (DateTimeParseException exception) {
+                    throw new IllegalStateException("Video contains an invalid view date", exception);
+                }
+            }
+            return new VideoStatisticsInformation(
+                    video.video_id(),
+                    video.title(),
+                    video.description(),
+                    video.url(),
+                    video.thumbnail_url(),
+                    video.duration(),
+                    video.views(),
+                    video.likes(),
+                    viewDates
+            );
+        } catch (IOException exception) {
+            throw new IllegalStateException("Unable to read video statistics", exception);
+        }
+    }
+
+    public synchronized void recordVideoView(String videoId) {
+        Path metadataFile = storeDirectory.resolve(videoId + ".json");
+        if (!Files.isRegularFile(metadataFile)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Video not found");
+        }
+        try {
+            JsonNode metadataNode = objectMapper.readTree(metadataFile.toFile());
+            if (!(metadataNode instanceof ObjectNode metadata)) {
+                throw new IllegalStateException("Video metadata must be a JSON object");
+            }
+            JsonNode metaNode = metadata.get("meta");
+            if (metaNode != null && !metaNode.isObject()) {
+                throw new IllegalStateException("Video metadata field 'meta' must be an object");
+            }
+            ObjectNode meta = metaNode == null ? metadata.putObject("meta") : (ObjectNode) metaNode;
+            JsonNode viewDatesNode = meta.get("view_dates");
+            if (viewDatesNode != null && !viewDatesNode.isArray()) {
+                throw new IllegalStateException("Video view dates must be stored as an array");
+            }
+            ArrayNode viewDates = viewDatesNode == null ? meta.putArray("view_dates") : (ArrayNode) viewDatesNode;
+            viewDates.add(LocalDate.now().toString());
+            meta.put("view_count", Math.max(0, meta.path("view_count").asInt(0)) + 1);
+            objectMapper.writeValue(metadataFile.toFile(), metadata);
+        } catch (IOException exception) {
+            throw new IllegalStateException("Unable to record video view", exception);
+        }
     }
 
     public VideoCreatorInformation getVideoCreator(String videoId) {

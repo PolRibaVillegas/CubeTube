@@ -89,11 +89,13 @@ export function VideoDetail({ video, onBack, onViewStatistics }: Props) {
   const auth = useAuthStore();
   const { videos: availableVideos } = useVideoStore();
   const playerRef = useRef<HTMLVideoElement>(null);
+  const recordedViewIdRef = useRef<string | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [volume, setVolume] = useState(1);
   const [progress, setProgress] = useState(0);
   const [liked, setLiked] = useState(false);
+  const [videoLikes, setVideoLikes] = useState(video.likes);
   const [subscribed, setSubscribed] = useState(false);
   const [comments, setComments] = useState<Comment[]>([]);
   const [commentsError, setCommentsError] = useState<string | null>(null);
@@ -104,10 +106,37 @@ export function VideoDetail({ video, onBack, onViewStatistics }: Props) {
   const [descriptionExpanded, setDescriptionExpanded] = useState(false);
   const [creator, setCreator] = useState<VideoCreator | null>(null);
   const [creatorError, setCreatorError] = useState<string | null>(null);
+  const [viewError, setViewError] = useState<string | null>(null);
 
   useEffect(() => {
     setLiked(false);
+    setVideoLikes(video.likes);
   }, [video.id, video.likes]);
+
+  useEffect(() => {
+    let active = true;
+    const timer = window.setTimeout(async () => {
+      if (recordedViewIdRef.current === video.id) return;
+      recordedViewIdRef.current = video.id;
+      setViewError(null);
+      try {
+        const response = await fetch(`${getEnv().API_BASE_URL}/videos/${encodeURIComponent(video.id)}/views`, {
+          method: 'POST',
+          credentials: 'include',
+        });
+        if (!response.ok) throw new Error('No se ha podido registrar la visualización.');
+      } catch (error: unknown) {
+        recordedViewIdRef.current = null;
+        if (active) {
+          setViewError(error instanceof Error ? error.message : 'No se ha podido registrar la visualización.');
+        }
+      }
+    }, 0);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [video.id]);
 
   useEffect(() => {
     let active = true;
@@ -141,7 +170,7 @@ export function VideoDetail({ video, onBack, onViewStatistics }: Props) {
           if (auth.user) {
             const channelResponse = await fetch(
               `${getEnv().API_BASE_URL}/channels/${encodeURIComponent(data.channel_id)}`,
-              { credentials: 'include' },
+              { credentials: 'include' }
             );
             if (channelResponse.ok) {
               const channel: { subscriber_ids?: Array<string | number> } = await channelResponse.json();
@@ -234,8 +263,8 @@ export function VideoDetail({ video, onBack, onViewStatistics }: Props) {
       current.map((item) =>
         item.comment_id === comment.comment_id
           ? { ...item, likes: Math.max(0, item.likes + (wasLiked ? -1 : 1)) }
-          : item,
-      ),
+          : item
+      )
     );
 
     try {
@@ -261,6 +290,7 @@ export function VideoDetail({ video, onBack, onViewStatistics }: Props) {
     setInteractionError(null);
     const nextLiked = !liked;
     setLiked(nextLiked);
+    setVideoLikes((current) => Math.max(0, current + (nextLiked ? 1 : -1)));
 
     try {
       const response = await fetch(`${getEnv().API_BASE_URL}/videos/${encodeURIComponent(video.id)}/like`, {
@@ -268,8 +298,11 @@ export function VideoDetail({ video, onBack, onViewStatistics }: Props) {
         credentials: 'include',
       });
       if (!response.ok) throw new Error('No se ha podido actualizar el like del vídeo.');
+      const data: { likes: number } = await response.json();
+      setVideoLikes(Math.max(0, data.likes));
     } catch (error: unknown) {
       setLiked(!nextLiked);
+      setVideoLikes((current) => Math.max(0, current + (nextLiked ? -1 : 1)));
       setInteractionError(error instanceof Error ? error.message : 'No se ha podido actualizar el like del vídeo.');
     }
   };
@@ -284,7 +317,7 @@ export function VideoDetail({ video, onBack, onViewStatistics }: Props) {
       const params = new URLSearchParams({ channel_id: creator.channel_id });
       const response = await fetch(
         `${getEnv().API_BASE_URL}/channels/${nextSubscribed ? 'subscribe' : 'unsubscribe'}?${params}`,
-        { method: nextSubscribed ? 'POST' : 'PUT', credentials: 'include' },
+        { method: nextSubscribed ? 'POST' : 'PUT', credentials: 'include' }
       );
       if (!response.ok) throw new Error('No se ha podido actualizar la suscripción.');
     } catch (error: unknown) {
@@ -323,8 +356,6 @@ export function VideoDetail({ video, onBack, onViewStatistics }: Props) {
 
   const relatedVideos = availableVideos.filter((relatedVideo) => relatedVideo.id !== video.id).slice(0, 8);
   const channelName = creator?.username ?? video.author ?? 'Canal del creador';
-  const videoLikes = video.likes + (liked ? 1 : 0);
-
   const formatDuration = (duration: number) =>
     `${Math.floor(duration / 60)}:${String(Math.floor(duration % 60)).padStart(2, '0')}`;
 
@@ -350,6 +381,7 @@ export function VideoDetail({ video, onBack, onViewStatistics }: Props) {
       <div className="video-watch-layout">
         <div className="video-main-column">
           <video ref={playerRef} className="video-player" src={video.url} controls aria-label={video.title} />
+          {viewError && <p role="alert">{viewError}</p>}
           <section className="video-information" aria-labelledby="video-detail-title">
             <h1 id="video-detail-title">{video.title}</h1>
             <div className="video-actions">
@@ -407,8 +439,7 @@ export function VideoDetail({ video, onBack, onViewStatistics }: Props) {
             {hasExpandedDescription ? (
               <div className="video-description">
                 <p>{descriptionExpanded ? firstDescriptionLine : descriptionPreview}</p>
-                {descriptionExpanded &&
-                  descriptionLines.slice(1).map((line, index) => <p key={index}>{line}</p>)}
+                {descriptionExpanded && descriptionLines.slice(1).map((line, index) => <p key={index}>{line}</p>)}
                 <button
                   type="button"
                   className="description-toggle"
@@ -461,7 +492,9 @@ export function VideoDetail({ video, onBack, onViewStatistics }: Props) {
             {replyingTo && (
               <p className="replying-to">
                 Respondiendo a {replyingTo.author ?? `Usuario ${replyingTo.user_id}`}
-                <button type="button" onClick={() => setReplyingTo(null)}>Cancelar</button>
+                <button type="button" onClick={() => setReplyingTo(null)}>
+                  Cancelar
+                </button>
               </p>
             )}
             <label htmlFor="comment-text">Añade un comentario</label>

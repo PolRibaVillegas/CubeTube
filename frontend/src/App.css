@@ -1379,6 +1379,11 @@ p {
   padding: 1.5rem 0;
 }
 
+.video-analytics > h2 {
+  margin-top: 0;
+  color: var(--yellow);
+}
+
 .video-analytics-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
@@ -1388,7 +1393,7 @@ p {
 
 .video-analytics-card {
   padding: 1.25rem;
-  border: 1px solid var(--electric-blue);
+  border: 1px solid rgba(255, 198, 109, 0.55);
   border-radius: 0.7rem;
   background: var(--surface);
   box-shadow: var(--shadow);
@@ -1406,6 +1411,106 @@ p {
   color: var(--yellow);
   font-size: 1.5rem;
   font-weight: 800;
+}
+
+.video-analytics-chart {
+  margin-top: 1.5rem;
+  padding: clamp(1rem, 3vw, 1.5rem);
+  border: 1px solid rgba(255, 198, 109, 0.45);
+  border-radius: 0.8rem;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.video-analytics-chart-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.video-analytics-chart-header h3 {
+  margin: 0;
+  color: var(--yellow);
+}
+
+.video-analytics-chart-header p {
+  margin: 0.35rem 0 0;
+  color: var(--text-muted);
+}
+
+.video-analytics-range {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.video-analytics-range button {
+  min-height: 2.25rem;
+  padding: 0.4rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 0.45rem;
+  color: var(--text-muted);
+  background: #111111;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.video-analytics-range button[aria-pressed='true'] {
+  border-color: var(--yellow);
+  color: var(--matte-black);
+  background: var(--yellow);
+}
+
+.video-analytics-range button:hover:not([aria-pressed='true']) {
+  border-color: var(--yellow);
+  color: var(--yellow);
+}
+
+.video-analytics-chart-scroll {
+  width: 100%;
+  margin-top: 1rem;
+  overflow-x: auto;
+}
+
+.video-analytics-svg {
+  display: block;
+  width: 100%;
+  min-width: 34rem;
+  overflow: visible;
+}
+
+.video-analytics-grid-line {
+  stroke: rgba(255, 255, 255, 0.12);
+  stroke-dasharray: 4 5;
+}
+
+.video-analytics-axis-label {
+  fill: var(--text-muted);
+  font-size: 12px;
+}
+
+.video-analytics-line {
+  fill: none;
+  stroke: var(--yellow);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 3;
+}
+
+.video-analytics-point {
+  fill: var(--matte-black);
+  stroke: var(--yellow);
+  stroke-width: 2;
+}
+
+.video-analytics-empty {
+  margin: 1.5rem 0 0;
+  padding: 2.5rem 1rem;
+  border: 1px dashed var(--border);
+  border-radius: 0.6rem;
+  color: var(--text-muted);
+  text-align: center;
 }
 
 @media (max-width: 640px) {
@@ -1465,5 +1570,9 @@ p {
 
   .comment-replies {
     margin-left: 1rem;
+  }
+
+  .video-analytics-chart-header {
+    flex-direction: column;
   }
 }

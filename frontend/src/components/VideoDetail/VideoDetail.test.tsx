@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { StrictMode } from 'react';
 import { VideoDetail } from './VideoDetail';
 import { useVideoStore } from '../../store/useVideoStore';
 import type { Video } from '../../types/video';
@@ -38,6 +39,7 @@ const createResponse = (data: unknown, ok = true) =>
 
 describe('VideoDetail', () => {
   beforeEach(() => {
+    let serverLikeCount = 4;
     jest.mocked(useVideoStore).mockReturnValue({
       videos: [video, relatedVideo],
       isLoading: false,
@@ -55,7 +57,8 @@ describe('VideoDetail', () => {
         return { ok: false, json: async () => null } as Response;
       }
       if (url.includes('/videos/video-1/like')) {
-        return { ok: true, json: async () => ({ likes: 5 }) } as Response;
+        serverLikeCount = Math.max(0, serverLikeCount + (serverLikeCount === 4 ? 1 : -1));
+        return { ok: true, json: async () => ({ likes: serverLikeCount }) } as Response;
       }
       if (url.includes('/comments/video/')) {
         return { ok: true, json: async () => [] } as Response;
@@ -87,6 +90,36 @@ describe('VideoDetail', () => {
 
     await user.click(screen.getByRole('button', { name: /Quitar like/ }));
     expect(screen.getByRole('button', { name: 'Me gusta' })).toHaveTextContent('4');
+  });
+
+  it('records a view when the video page opens, only once per video', async () => {
+    const fetchMock = jest.mocked(global.fetch);
+    const { rerender } = render(
+      <StrictMode>
+        <VideoDetail video={video} onBack={jest.fn()} />
+      </StrictMode>
+    );
+
+    await waitFor(() => {
+      expect(
+        fetchMock.mock.calls.filter(
+          ([input, init]) => String(input).endsWith('/videos/video-1/views') && init?.method === 'POST'
+        )
+      ).toHaveLength(1);
+    });
+
+    rerender(
+      <StrictMode>
+        <VideoDetail video={relatedVideo} onBack={jest.fn()} />
+      </StrictMode>
+    );
+    await waitFor(() => {
+      expect(
+        fetchMock.mock.calls.filter(
+          ([input, init]) => String(input).endsWith('/videos/video-2/views') && init?.method === 'POST'
+        )
+      ).toHaveLength(1);
+    });
   });
 
   it('renders related video metadata and navigates to the selected video', async () => {

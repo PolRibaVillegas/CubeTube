@@ -9,6 +9,7 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
@@ -46,6 +47,105 @@ class VideoServiceTest {
                 new VideosInformation("7", "Test video", "A test video", "/media/7.mp4", 12.5, 42, 6),
                 videoService.getVideo("7")
         );
+    }
+
+    @Test
+    void shouldReturnVideoViewDatesForStatistics(@TempDir Path storeDirectory) throws IOException {
+        Files.writeString(
+                storeDirectory.resolve("7.json"),
+                """
+                {
+                  "id": 7,
+                  "title": "Test video",
+                  "duration": 12.5,
+                  "meta": {
+                    "description": "A test video",
+                    "view_count": 2,
+                    "like_count": 1,
+                    "view_dates": ["2026-11-23", "2026-11-25"]
+                  }
+                }
+                """
+        );
+        VideoService videoService = new VideoService(storeDirectory.toString(), new ObjectMapper());
+
+        assertEquals(
+                List.of(LocalDate.parse("2026-11-23"), LocalDate.parse("2026-11-25")),
+                videoService.getVideoStatistics("7").view_dates()
+        );
+    }
+
+    @Test
+    void shouldRecordViewsAndKeepTheDateHistory(@TempDir Path storeDirectory) throws IOException {
+        Files.writeString(
+                storeDirectory.resolve("7.json"),
+                """
+                {
+                  "id": 7,
+                  "title": "Test video",
+                  "duration": 12.5,
+                  "meta": {
+                    "description": "A test video",
+                    "view_count": 2,
+                    "view_dates": ["2026-11-23"]
+                  }
+                }
+                """
+        );
+        VideoService videoService = new VideoService(storeDirectory.toString(), new ObjectMapper());
+
+        videoService.recordVideoView("7");
+
+        assertEquals(3, videoService.getVideoStatistics("7").views());
+        assertEquals(
+                List.of(LocalDate.parse("2026-11-23"), LocalDate.now()),
+                videoService.getVideoStatistics("7").view_dates()
+        );
+    }
+
+    @Test
+    void shouldClampNegativeCountersWhenReadingVideoMetadata(@TempDir Path storeDirectory) throws IOException {
+        Files.writeString(
+                storeDirectory.resolve("7.json"),
+                """
+                {
+                  "id": 7,
+                  "title": "Test video",
+                  "duration": 12.5,
+                  "meta": {
+                    "view_count": -8,
+                    "like_count": -3
+                  }
+                }
+                """
+        );
+        VideoService videoService = new VideoService(storeDirectory.toString(), new ObjectMapper());
+
+        assertEquals(0, videoService.getVideo("7").views());
+        assertEquals(0, videoService.getVideo("7").likes());
+    }
+
+    @Test
+    void shouldPreserveSeededLikeCountWhenTogglingUserLike(@TempDir Path storeDirectory) throws IOException {
+        Files.writeString(
+                storeDirectory.resolve("7.json"),
+                """
+                {
+                  "id": 7,
+                  "title": "Test video",
+                  "duration": 12.5,
+                  "meta": {
+                    "like_count": 8,
+                    "liked_by_users": []
+                  }
+                }
+                """
+        );
+        VideoService videoService = new VideoService(storeDirectory.toString(), new ObjectMapper());
+
+        assertEquals(9, videoService.toggleVideoLike("7", 42));
+        assertEquals(8, videoService.toggleVideoLike("7", 42));
+        assertEquals(8, videoService.getVideoStatistics("7").likes());
     }
 
     @Test

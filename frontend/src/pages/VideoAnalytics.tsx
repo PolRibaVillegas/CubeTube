@@ -1,19 +1,11 @@
 import { useEffect, useState } from 'react';
 import { VideoAnalyticsDashboard } from '../components/VideoAnalyticsDashboard/VideoAnalyticsDashboard';
+import type { VideoStatistics } from '../types/videoAnalytics';
 import { getEnv } from '../utils/Env';
 
 type Props = {
   videoId: string;
   onBack: () => void;
-};
-
-type VideoStatistics = {
-  video_id: string;
-  title: string;
-  description: string;
-  duration: number;
-  views: number;
-  likes: number;
 };
 
 export function VideoAnalytics({ videoId, onBack }: Props) {
