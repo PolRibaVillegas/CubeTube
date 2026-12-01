@@ -27,8 +27,8 @@ The repo is a monorepo with two independently built apps plus a Python tool:
 * Run a single test class: `./mvnw test -Dtest=ClassName`; a single method: `./mvnw test -Dtest=ClassName#methodName`.
 * Coverage report (JaCoCo, used in CI): `./mvnw clean verify -Pcoverage`; HTML report at
   `backend/target/site/jacoco/`.
-* Two Spring profiles: `dev` (default, in-memory H2, `pro_tube.load_initial_data=true`) and `prod` (H2 by default,
-  PostgreSQL config commented out in `application.properties`, ready to enable).
+* Two Spring profiles: `dev` (default, file-backed H2 under `ENV_PROTUBE_STORE_DIR`,
+  `pro_tube.load_initial_data=true`) and `prod` (PostgreSQL).
 
 ### Frontend (`frontend/`)
 
@@ -58,8 +58,9 @@ changes green against this pipeline before merging.
 ## Architecture notes
 
 * Backend follows a conventional Spring layering: `controller/` (REST endpoints under `/api/...`) →
-  `services/` (business logic) → (persistence layer to be added per NFR-01 in REQUIREMENT.md — H2/in-memory is
-  explicitly a placeholder, not the final datastore). `configuration/` holds Spring config (e.g. `MvcConfig`
+  `services/` (business logic) → `persistance/` (Spring Data repositories backed by H2 in development and
+  PostgreSQL in production). Video files and per-video interactions are persisted in the configured store as JSON.
+  `configuration/` holds Spring config (e.g. `MvcConfig`
   serves stored media under `/media/**`, matching `spring.mvc.static-path-pattern`).
 * The store directory (`ENV_PROTUBE_STORE_DIR`) is the single source of truth for video files/metadata shared
   between the video grabber tool and the backend — don't hardcode paths, read them through

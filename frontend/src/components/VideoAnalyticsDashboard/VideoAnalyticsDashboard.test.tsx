@@ -27,6 +27,9 @@ describe('VideoAnalyticsDashboard', () => {
     render(<VideoAnalyticsDashboard stats={stats} />);
 
     expect(screen.getByRole('img', { name: /Visualizaciones diarias de Un vídeo/ })).toBeInTheDocument();
+    const line = document.querySelector('.video-analytics-line');
+    expect(line?.tagName.toLowerCase()).toBe('path');
+    expect(line?.getAttribute('d')).toContain(' C ');
     expect(screen.getByText('3 visualizaciones en los últimos 30 días')).toBeInTheDocument();
     expect(screen.getByText('Visualizaciones totales').nextElementSibling).toHaveTextContent('10');
 
@@ -41,5 +44,32 @@ describe('VideoAnalyticsDashboard', () => {
 
     expect(screen.getByText(/Aún no hay historial de visualizaciones/)).toBeInTheDocument();
     expect(screen.queryByRole('img', { name: /Visualizaciones diarias de Un vídeo/ })).not.toBeInTheDocument();
+  });
+
+  it('shows views from the past year when the yearly range is selected', () => {
+    const yearOldDate = dateDaysAgo(200);
+    render(<VideoAnalyticsDashboard stats={{ ...stats, view_dates: [yearOldDate] }} />);
+
+    fireEvent.click(screen.getByRole('button', { name: '1 año' }));
+
+    expect(screen.getByText('1 visualización en los últimos 365 días')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '1 año' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('defaults to the yearly range and labels synthetic legacy view history', () => {
+    render(
+      <VideoAnalyticsDashboard
+        stats={{
+          ...stats,
+          view_dates: [],
+          legacy_view_counts_by_date: { [dateDaysAgo(200)]: 20 },
+          legacy_view_dates_backfilled: true,
+        }}
+      />
+    );
+
+    expect(screen.getByRole('button', { name: '1 año' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText(/fechas aleatorias; no son fechas reales/)).toBeInTheDocument();
+    expect(screen.getByText('20 visualizaciones en los últimos 365 días')).toBeInTheDocument();
   });
 });

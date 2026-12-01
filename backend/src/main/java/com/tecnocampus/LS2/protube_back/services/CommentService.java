@@ -63,7 +63,7 @@ public class CommentService {
             comment.put("like_count", 0);
             comment.putArray("liked_by_users");
             objectMapper.writeValue(metadataFile.toFile(), metadata);
-            return commentInformation(comment, commentId);
+            return commentInformation(comment, commentId, commentCommand.user_id());
         } catch (IOException exception) {
             throw new IllegalStateException("Unable to save comment", exception);
         }
@@ -92,7 +92,7 @@ public class CommentService {
             int likes = likedBy.size();
             comment.put("like_count", likes);
             objectMapper.writeValue(metadataFile.toFile(), metadata);
-            return commentInformation(comment, commentId);
+            return commentInformation(comment, commentId, userId);
         } catch (IOException exception) {
             throw new IllegalStateException("Unable to update comment like", exception);
         }
@@ -127,8 +127,12 @@ public class CommentService {
         }
     }
 
-    public List<CommentInformation> getCommentsByVideo(int video_id) {
-        Path metadataFile = metadataFile(video_id);
+    public List<CommentInformation> getCommentsByVideo(int videoId) {
+        return getCommentsByVideo(videoId, null);
+    }
+
+    public List<CommentInformation> getCommentsByVideo(int videoId, Integer currentUserId) {
+        Path metadataFile = metadataFile(videoId);
 
         try {
             JsonNode metadata = objectMapper.readTree(metadataFile.toFile());
@@ -140,7 +144,7 @@ public class CommentService {
             List<CommentInformation> result = new ArrayList<>();
             for (int index = 0; index < comments.size(); index++) {
                 JsonNode comment = comments.get(index);
-                result.add(commentInformation(comment, index));
+                result.add(commentInformation(comment, index, currentUserId));
             }
             return result;
         } catch (IOException | RuntimeException exception) {
@@ -186,15 +190,32 @@ public class CommentService {
     }
 
     private CommentInformation commentInformation(JsonNode comment, int fallbackId) {
+        return commentInformation(comment, fallbackId, null);
+    }
+
+    private CommentInformation commentInformation(JsonNode comment, int fallbackId, Integer currentUserId) {
+        int commentUserId = comment.path("user_id").asInt(-1);
+        JsonNode likedByUsers = comment.path("liked_by_users");
+        boolean likedByCurrentUser = currentUserId != null
+                && likedByUsers.isArray()
+                && containsUser(likedByUsers, currentUserId);
         return new CommentInformation(
                 comment.path("comment_id").asInt(fallbackId),
-                comment.path("user_id").asInt(-1),
+                commentUserId,
                 comment.path("father_comment_id").asInt(-1),
                 comment.path("like_count").asInt(0),
                 comment.path("text").asText(""),
                 comment.path("author").asText("Usuario"),
                 comment.path("timestamp").asLong(0),
-                resolveAvatarUrl(comment.path("user_id").asInt(-1))
+                resolveAvatarUrl(commentUserId),
+                likedByCurrentUser
         );
+    }
+
+    private boolean containsUser(JsonNode userIds, int userId) {
+        for (JsonNode storedUserId : userIds) {
+            if (storedUserId.asInt(-1) == userId) return true;
+        }
+        return false;
     }
 }

@@ -59,7 +59,15 @@ function CommentItem({
         {commentTime && <time dateTime={commentTime.toISOString()}> · {commentDate}</time>}
         <p>{comment.textt}</p>
         <div className="comment-actions">
-          <button type="button" onClick={() => onLike(comment)} disabled={!canInteract}>
+          <button
+            type="button"
+            className="comment-like-button"
+            onClick={() => onLike(comment)}
+            disabled={!canInteract}
+            aria-label={comment.liked_by_current_user ? 'Quitar me gusta del comentario' : 'Me gusta el comentario'}
+            aria-pressed={comment.liked_by_current_user ?? false}
+          >
+            <span aria-hidden="true">{comment.liked_by_current_user ? '♥' : '♡'}</span>
             {comment.likes} me gusta
           </button>
           <button type="button" onClick={() => onReply(comment)} disabled={!canInteract}>
@@ -87,6 +95,7 @@ function CommentItem({
 
 export function VideoDetail({ video, onBack, onViewStatistics }: Props) {
   const auth = useAuthStore();
+  const authenticatedUserId = auth.user?.user_id;
   const { videos: availableVideos } = useVideoStore();
   const playerRef = useRef<HTMLVideoElement>(null);
   const recordedViewIdRef = useRef<string | null>(null);
@@ -96,22 +105,50 @@ export function VideoDetail({ video, onBack, onViewStatistics }: Props) {
   const [progress, setProgress] = useState(0);
   const [liked, setLiked] = useState(false);
   const [videoLikes, setVideoLikes] = useState(video.likes);
+  const [likeStateLoading, setLikeStateLoading] = useState(false);
   const [subscribed, setSubscribed] = useState(false);
   const [comments, setComments] = useState<Comment[]>([]);
   const [commentsError, setCommentsError] = useState<string | null>(null);
   const [commentText, setCommentText] = useState('');
   const [replyingTo, setReplyingTo] = useState<Comment | null>(null);
   const [interactionError, setInteractionError] = useState<string | null>(null);
-  const [commentLikeIds, setCommentLikeIds] = useState<Set<number>>(new Set());
   const [descriptionExpanded, setDescriptionExpanded] = useState(false);
   const [creator, setCreator] = useState<VideoCreator | null>(null);
   const [creatorError, setCreatorError] = useState<string | null>(null);
   const [viewError, setViewError] = useState<string | null>(null);
 
   useEffect(() => {
+    let active = true;
     setLiked(false);
     setVideoLikes(video.likes);
-  }, [video.id, video.likes]);
+    setLikeStateLoading(Boolean(authenticatedUserId));
+    if (!authenticatedUserId) return;
+
+    fetch(`${getEnv().API_BASE_URL}/videos/${encodeURIComponent(video.id)}/like`, {
+      credentials: 'include',
+      headers: { Accept: 'application/json' },
+    })
+      .then(async (response) => {
+        if (!response.ok) throw new Error('No se ha podido cargar el estado del like.');
+        const data: { liked: boolean; likes: number } = await response.json();
+        if (active) {
+          setLiked(data.liked);
+          setVideoLikes(Math.max(0, data.likes));
+        }
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setInteractionError(error instanceof Error ? error.message : 'No se ha podido cargar el estado del like.');
+        }
+      })
+      .finally(() => {
+        if (active) setLikeStateLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [video.id, video.likes, authenticatedUserId]);
 
   useEffect(() => {
     let active = true;
@@ -142,7 +179,9 @@ export function VideoDetail({ video, onBack, onViewStatistics }: Props) {
     let active = true;
     const loadComments = async () => {
       try {
-        const response = await fetch(`${getEnv().API_BASE_URL}/comments/video/${video.id}`);
+        const response = await fetch(`${getEnv().API_BASE_URL}/comments/video/${video.id}`, {
+          credentials: 'include',
+        });
         if (!response.ok) throw new Error('No se han podido cargar los comentarios.');
         const data: Comment[] | null = await response.json();
         if (active) setComments(data ?? []);
@@ -156,7 +195,7 @@ export function VideoDetail({ video, onBack, onViewStatistics }: Props) {
     return () => {
       active = false;
     };
-  }, [video.id]);
+  }, [video.id, authenticatedUserId]);
 
   useEffect(() => {
     let active = true;
@@ -198,7 +237,9 @@ export function VideoDetail({ video, onBack, onViewStatistics }: Props) {
     firstDescriptionLine.length > 180 ? `${firstDescriptionLine.slice(0, 180).trimEnd()}...` : firstDescriptionLine;
 
   const reloadComments = async () => {
-    const response = await fetch(`${getEnv().API_BASE_URL}/comments/video/${video.id}`);
+    const response = await fetch(`${getEnv().API_BASE_URL}/comments/video/${video.id}`, {
+      credentials: 'include',
+    });
     if (!response.ok) throw new Error('No se han podido cargar los comentarios.');
     const data: Comment[] | null = await response.json();
     setComments(data ?? []);
@@ -252,17 +293,15 @@ export function VideoDetail({ video, onBack, onViewStatistics }: Props) {
     if (!auth.user) return;
     setInteractionError(null);
 
-    const wasLiked = commentLikeIds.has(comment.comment_id);
-    setCommentLikeIds((current) => {
-      const next = new Set(current);
-      if (next.has(comment.comment_id)) next.delete(comment.comment_id);
-      else next.add(comment.comment_id);
-      return next;
-    });
+    const wasLiked = comment.liked_by_current_user ?? false;
     setComments((current) =>
       current.map((item) =>
         item.comment_id === comment.comment_id
-          ? { ...item, likes: Math.max(0, item.likes + (wasLiked ? -1 : 1)) }
+          ? {
+              ...item,
+              likes: Math.max(0, item.likes + (wasLiked ? -1 : 1)),
+              liked_by_current_user: !wasLiked,
+            }
           : item
       )
     );
@@ -418,7 +457,7 @@ export function VideoDetail({ video, onBack, onViewStatistics }: Props) {
                   type="button"
                   className="like-button"
                   onClick={() => void toggleVideoLike()}
-                  disabled={!auth.user}
+                  disabled={!auth.user || likeStateLoading}
                   aria-label={liked ? 'Quitar like' : 'Me gusta'}
                   aria-pressed={liked}
                   title={auth.user ? undefined : 'Inicia sesión para dar like'}

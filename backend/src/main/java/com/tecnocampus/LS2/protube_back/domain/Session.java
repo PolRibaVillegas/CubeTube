@@ -8,6 +8,7 @@ import lombok.Getter;
 import lombok.Setter;
 
 import java.time.LocalDate;
+import java.util.UUID;
 
 @Entity
 public class Session {
@@ -24,10 +25,6 @@ public class Session {
     @Getter
     private LocalDate expirationDate; // expiration date, will be 1 week after the session is created
 
-    // Static variable to keep track of the next token to be assigned
-
-    public static int tokenGenerator = 0;
-
     // Constructor Methods:
 
     public Session(){
@@ -43,10 +40,7 @@ public class Session {
     }
 
     private String generateToken(){
-        // to generate a token we will use the tokenGenerator static variable, and increment it by 1 each time we generate a new token
-        // and then we will converted to hexadecimal and return it as a string
-        tokenGenerator++;
-        return Integer.toHexString(tokenGenerator);
+        return UUID.randomUUID().toString();
     }
 
     // Utility Methods:

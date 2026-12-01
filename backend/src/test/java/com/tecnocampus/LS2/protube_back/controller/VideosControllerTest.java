@@ -1,6 +1,7 @@
 package com.tecnocampus.LS2.protube_back.controller;
 
 import com.tecnocampus.LS2.protube_back.services.VideoService;
+import com.tecnocampus.LS2.protube_back.services.outputDTO.VideoLikeInformation;
 import com.tecnocampus.LS2.protube_back.services.outputDTO.VideoStatisticsInformation;
 import com.tecnocampus.LS2.protube_back.services.outputDTO.VideosInformation;
 import org.junit.jupiter.api.Test;
@@ -66,5 +67,23 @@ class VideosControllerTest {
     void recordsVideoViewWithoutRequiringAuthentication() {
         assertEquals(HttpStatus.NO_CONTENT, videosController.recordVideoView("video-1").getStatusCode());
         verify(videoService).recordVideoView("video-1");
+    }
+
+    @Test
+    void getVideoLikeRequiresAuthentication() {
+        assertEquals(
+                HttpStatus.UNAUTHORIZED,
+                videosController.getVideoLike("video-1", new MockHttpSession()).getStatusCode()
+        );
+    }
+
+    @Test
+    void getVideoLikeReturnsTheCurrentUsersLikeState() {
+        MockHttpSession session = new MockHttpSession();
+        session.setAttribute("userId", 42);
+        VideoLikeInformation likeInformation = new VideoLikeInformation(true, 5);
+        when(videoService.getVideoLikeInformation("video-1", 42)).thenReturn(likeInformation);
+
+        assertEquals(likeInformation, videosController.getVideoLike("video-1", session).getBody());
     }
 }

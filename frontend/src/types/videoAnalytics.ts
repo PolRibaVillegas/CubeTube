@@ -6,4 +6,6 @@ export interface VideoStatistics {
   views: number;
   likes: number;
   view_dates: string[];
+  legacy_view_counts_by_date?: Record<string, number>;
+  legacy_view_dates_backfilled?: boolean;
 }

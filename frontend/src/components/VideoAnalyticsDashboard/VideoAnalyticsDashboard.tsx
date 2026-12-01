@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import type { VideoStatistics } from '../../types/videoAnalytics';
 
 type Props = { stats: VideoStatistics };
-type RangeDays = 7 | 30 | 90;
+type RangeDays = 7 | 30 | 90 | 365;
 
 const chartWidth = 800;
 const chartHeight = 280;
@@ -22,8 +22,30 @@ function parseDateKey(value: string) {
   return dateKey(date) === value ? date : null;
 }
 
+function smoothLinePath(points: Array<{ x: number; y: number }>) {
+  if (points.length === 0) return '';
+
+  let path = `M ${points[0].x} ${points[0].y}`;
+  for (let index = 0; index < points.length - 1; index++) {
+    const start = points[index];
+    const end = points[index + 1];
+    const before = points[index - 1] ?? start;
+    const after = points[index + 2] ?? end;
+    const segmentWidth = end.x - start.x;
+    const minimumY = Math.min(start.y, end.y);
+    const maximumY = Math.max(start.y, end.y);
+    const startTangent = (end.y - before.y) / (end.x - before.x || segmentWidth);
+    const endTangent = (after.y - start.y) / (after.x - start.x || segmentWidth);
+    const firstControlY = Math.max(minimumY, Math.min(maximumY, start.y + (startTangent * segmentWidth) / 3));
+    const secondControlY = Math.max(minimumY, Math.min(maximumY, end.y - (endTangent * segmentWidth) / 3));
+
+    path += ` C ${start.x + segmentWidth / 3} ${firstControlY}, ${end.x - segmentWidth / 3} ${secondControlY}, ${end.x} ${end.y}`;
+  }
+  return path;
+}
+
 export function VideoAnalyticsDashboard({ stats }: Props) {
-  const [rangeDays, setRangeDays] = useState<RangeDays>(30);
+  const [rangeDays, setRangeDays] = useState<RangeDays>(stats.legacy_view_dates_backfilled ? 365 : 30);
   const chart = useMemo(() => {
     const today = new Date();
     const lastDate = new Date(today.getFullYear(), today.getMonth(), today.getDate());
@@ -34,6 +56,11 @@ export function VideoAnalyticsDashboard({ stats }: Props) {
     for (const viewDate of stats.view_dates ?? []) {
       if (parseDateKey(viewDate)) {
         dailyViews.set(viewDate, (dailyViews.get(viewDate) ?? 0) + 1);
+      }
+    }
+    for (const [viewDate, count] of Object.entries(stats.legacy_view_counts_by_date ?? {})) {
+      if (parseDateKey(viewDate) && Number.isFinite(count) && count > 0) {
+        dailyViews.set(viewDate, (dailyViews.get(viewDate) ?? 0) + count);
       }
     }
 
@@ -62,9 +89,13 @@ export function VideoAnalyticsDashboard({ stats }: Props) {
       plotWidth,
       scaleMax,
       total: values.reduce((sum, item) => sum + item.views, 0),
-      hasHistory: (stats.view_dates ?? []).some((viewDate) => parseDateKey(viewDate)),
+      hasHistory:
+        (stats.view_dates ?? []).some((viewDate) => parseDateKey(viewDate)) ||
+        Object.entries(stats.legacy_view_counts_by_date ?? {}).some(
+          ([viewDate, count]) => parseDateKey(viewDate) && Number.isFinite(count) && count > 0
+        ),
     };
-  }, [rangeDays, stats.view_dates]);
+  }, [rangeDays, stats.view_dates, stats.legacy_view_counts_by_date]);
 
   const duration = `${Math.floor(stats.duration / 60)}:${String(Math.floor(stats.duration % 60)).padStart(2, '0')}`;
   const metrics = [
@@ -81,7 +112,7 @@ export function VideoAnalyticsDashboard({ stats }: Props) {
       rangeDays - 1,
     ])
   );
-  const linePoints = chart.points.map(({ x, y }) => `${x},${y}`).join(' ');
+  const linePath = smoothLinePath(chart.points);
 
   return (
     <section className="video-analytics" aria-labelledby="video-analytics-title">
@@ -100,17 +131,23 @@ export function VideoAnalyticsDashboard({ stats }: Props) {
           <div>
             <h3 id="video-views-title">Visualizaciones en el tiempo</h3>
             <p>
-              {chart.total.toLocaleString('es-ES')} visualizaciones en los últimos {rangeDays} días
+              {chart.total.toLocaleString('es-ES')} {chart.total === 1 ? 'visualización' : 'visualizaciones'} en los
+              últimos {rangeDays} días
             </p>
           </div>
           <div className="video-analytics-range" role="group" aria-label="Periodo del gráfico">
-            {([7, 30, 90] as const).map((days) => (
+            {([7, 30, 90, 365] as const).map((days) => (
               <button type="button" key={days} aria-pressed={rangeDays === days} onClick={() => setRangeDays(days)}>
-                {days} días
+                {days === 365 ? '1 año' : `${days} días`}
               </button>
             ))}
           </div>
         </div>
+        {stats.legacy_view_dates_backfilled && (
+          <p className="video-analytics-note">
+            El historial anterior se ha aproximado con fechas aleatorias; no son fechas reales de visualización.
+          </p>
+        )}
 
         {chart.hasHistory ? (
           <div className="video-analytics-chart-scroll">
@@ -142,7 +179,7 @@ export function VideoAnalyticsDashboard({ stats }: Props) {
                   </g>
                 );
               })}
-              <polyline points={linePoints} className="video-analytics-line" />
+              <path d={linePath} className="video-analytics-line" />
               {chart.points.map((point) => (
                 <circle
                   key={point.key}

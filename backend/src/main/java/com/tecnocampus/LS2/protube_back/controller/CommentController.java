@@ -67,7 +67,7 @@ public class CommentController {
     // 4. As a user, I want to see the interactions between users in comments
     @GetMapping("/video/{video_id}")
     @ResponseStatus(HttpStatus.OK)
-    public List<CommentInformation> getCommentsByVideo(@PathVariable int video_id) {
-        return commentService.getCommentsByVideo(video_id);
+    public List<CommentInformation> getCommentsByVideo(@PathVariable int video_id, HttpSession session) {
+        return commentService.getCommentsByVideo(video_id, (Integer) session.getAttribute("userId"));
     }
 }

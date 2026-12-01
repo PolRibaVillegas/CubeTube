@@ -77,8 +77,19 @@ mvn spring-boot:run
 ```
 
 * Starts on **http://localhost:8080** with the `dev` profile (active by default through the Maven `dev` profile).
-* `dev` uses an in-memory H2 database and loads initial data (`pro_tube.load_initial_data=true`). All data is lost
-  on restart.
+* `dev` stores H2 data in `protube-db.mv.db` inside `ENV_PROTUBE_STORE_DIR` and synchronizes the video catalog
+  (`pro_tube.load_initial_data=true`). Accounts, channels and subscriptions therefore survive backend restarts.
+  Video files and per-video metadata (views, likes, comments and comment likes) remain in the same store as JSON.
+* The video time chart combines real dated entries in `meta.view_dates` with synthetic legacy counts in
+  `meta.legacy_view_counts_by_date`. For imported legacy videos, the backend preserves the legacy aggregate view count
+  and ensures the synthetic count is at least twice the legacy like count; real dated views and likes from
+  `liked_by_users` are excluded from that calculation. Ordinary newly-created videos and videos with only real history
+  are not backfilled. Counts are distributed across at most 365 daily buckets and saved with
+  `legacy_view_dates_backfilled=true`, preventing large counts from expanding into one JSON entry per view. These
+  dates are synthetic, not recovered view timestamps. The dashboard's **1 año** range shows the complete synthetic
+  history.
+* Do not use the video grabber's `--recreate` option on a store you want to keep: it wipes the store folder,
+  including the persistent H2 database.
 * From IntelliJ you can instead use the shared **ProtubeBackApplication** run configuration (`.run/`) — edit its
   environment variables to point to your own store folder.
 * CORS is open for `/api/**` and `/auth/**`, so the Vite dev server can call the API directly.
@@ -173,8 +184,8 @@ To only preview the production frontend bundle, without the backend: `cd fronten
 
 ### Using PostgreSQL
 
-The `prod` profile still points to an in-memory H2 database, which is only a placeholder — the MVP requires a real
-database (NFR-01 in [REQUIREMENT.md](./REQUIREMENT.md)). The PostgreSQL driver is already a dependency. To switch:
+The `prod` profile uses PostgreSQL. The commented H2 URL is only for local testing; the MVP requires a real database
+(NFR-01 in [REQUIREMENT.md](./REQUIREMENT.md)). The PostgreSQL driver is already a dependency. To switch:
 
 1. Start a PostgreSQL server (e.g. `docker run -d --name protube-db -p 5432:5432 -e POSTGRES_PASSWORD=secret -e POSTGRES_DB=protube postgres:16`).
 2. In `backend/src/main/resources/application.properties`, in the `prod` section, uncomment the PostgreSQL

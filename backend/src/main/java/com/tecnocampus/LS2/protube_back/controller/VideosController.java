@@ -2,9 +2,10 @@ package com.tecnocampus.LS2.protube_back.controller;
 
 import com.tecnocampus.LS2.protube_back.services.VideoService;
 import com.tecnocampus.LS2.protube_back.services.inputDTO.VideoCommand;
-import com.tecnocampus.LS2.protube_back.services.outputDTO.VideosInformation;
 import com.tecnocampus.LS2.protube_back.services.outputDTO.VideoCreatorInformation;
+import com.tecnocampus.LS2.protube_back.services.outputDTO.VideoLikeInformation;
 import com.tecnocampus.LS2.protube_back.services.outputDTO.VideoStatisticsInformation;
+import com.tecnocampus.LS2.protube_back.services.outputDTO.VideosInformation;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.http.ResponseEntity;
@@ -99,6 +100,18 @@ public class VideosController {
         }
         int likes = videoService.toggleVideoLike(video_id, userId);
         return ResponseEntity.ok(java.util.Map.of("likes", likes));
+    }
+
+    @GetMapping("/{video_id}/like")
+    public ResponseEntity<VideoLikeInformation> getVideoLike(
+            @PathVariable("video_id") String videoId,
+            HttpSession session
+    ) {
+        Integer userId = (Integer) session.getAttribute("userId");
+        if (userId == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        return ResponseEntity.ok(videoService.getVideoLikeInformation(videoId, userId));
     }
 
     @GetMapping("/search")

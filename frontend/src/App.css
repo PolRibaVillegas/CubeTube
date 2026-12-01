@@ -1329,8 +1329,25 @@ p {
 
 .comment-actions {
   display: flex;
+  align-items: center;
   gap: 0.5rem;
   margin-top: 0.5rem;
+}
+
+.comment-actions .comment-like-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.comment-like-button span:first-child {
+  color: #ffffff;
+  font-size: 1.15rem;
+  line-height: 1;
+}
+
+.comment-like-button[aria-pressed='true'] span:first-child {
+  color: #ff5263;
 }
 
 .comment {
@@ -1511,6 +1528,12 @@ p {
   border-radius: 0.6rem;
   color: var(--text-muted);
   text-align: center;
+}
+
+.video-analytics-note {
+  margin: 0.75rem 0 0;
+  color: var(--text-muted);
+  font-size: 0.9rem;
 }
 
 @media (max-width: 640px) {

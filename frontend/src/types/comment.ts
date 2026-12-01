@@ -7,4 +7,5 @@ export interface Comment {
   author?: string;
   timestamp?: number;
   avatar_url?: string | null;
+  liked_by_current_user?: boolean;
 }
