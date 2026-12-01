@@ -9,6 +9,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+
 @Service
 public class UserService {
     // This class is responsible for handling user-related operations, such as registration, authentication, and user management.
@@ -46,6 +48,17 @@ public class UserService {
         User savedUser = userRepository.save(newUser);
 
         return UserMapper.outputToInformation(savedUser);
+    }
+
+    @Transactional
+    public void ensureChannelsForExistingUsers() {
+        List<User> users = userRepository.findAll();
+        for (User user : users) {
+            if (user.getChannel() == null) {
+                user.ensureChannel();
+                userRepository.save(user);
+            }
+        }
     }
 
     public UserInformation getUser(int userId) {

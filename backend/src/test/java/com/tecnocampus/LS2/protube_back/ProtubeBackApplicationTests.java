@@ -43,6 +43,8 @@ class ProtubeBackApplicationTests {
 
         assertNotEquals(firstUser.getUser_id(), secondUser.getUser_id());
         assertNotEquals(firstChannel.getChannel_id(), secondChannel.getChannel_id());
+        assertNotNull(firstUser.getChannel());
+        assertNotNull(secondUser.getChannel());
     }
 
 }

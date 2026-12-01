@@ -37,14 +37,14 @@ public class Channel {
 
     public Channel() {
         this.channel_name = "Lorem ipsum";
-        this.channel_description = "Lorem ipsum";
+        this.channel_description = "";
         this.videos = new LinkedList<Integer>();
         this.subscribers = new LinkedList<Integer>();
     }
 
     public Channel(String channel_name) {
         this.channel_name = channel_name;
-        this.channel_description = "Lorem ipsum";
+        this.channel_description = "";
         this.videos = new LinkedList<Integer>();
         this.subscribers = new LinkedList<Integer>();
     }
