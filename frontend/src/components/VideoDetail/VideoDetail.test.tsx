@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { StrictMode } from 'react';
 import { VideoDetail } from './VideoDetail';
 import { useVideoStore } from '../../store/useVideoStore';
 import type { Video } from '../../types/video';
@@ -38,12 +39,14 @@ const createResponse = (data: unknown, ok = true) =>
 
 describe('VideoDetail', () => {
   beforeEach(() => {
+    let serverLikeCount = 4;
+    let serverLiked = false;
     jest.mocked(useVideoStore).mockReturnValue({
       videos: [video, relatedVideo],
       isLoading: false,
       error: null,
     });
-    jest.spyOn(global, 'fetch').mockImplementation(async (input) => {
+    jest.spyOn(global, 'fetch').mockImplementation(async (input, init) => {
       const url = String(input);
       if (url.endsWith('/auth/me')) {
         return {
@@ -55,7 +58,12 @@ describe('VideoDetail', () => {
         return { ok: false, json: async () => null } as Response;
       }
       if (url.includes('/videos/video-1/like')) {
-        return { ok: true, json: async () => ({ likes: 5 }) } as Response;
+        if (init?.method === 'PUT') {
+          serverLiked = !serverLiked;
+          serverLikeCount = Math.max(0, serverLikeCount + (serverLiked ? 1 : -1));
+          return { ok: true, json: async () => ({ likes: serverLikeCount }) } as Response;
+        }
+        return { ok: true, json: async () => ({ liked: serverLiked, likes: serverLikeCount }) } as Response;
       }
       if (url.includes('/comments/video/')) {
         return { ok: true, json: async () => [] } as Response;
@@ -74,7 +82,7 @@ describe('VideoDetail', () => {
     render(<VideoDetail video={video} onBack={jest.fn()} onViewStatistics={onViewStatistics} />);
 
     expect(screen.getByRole('heading', { name: 'Un vídeo' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Me gusta' })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Me gusta' })).toBeEnabled());
     expect(screen.getByRole('button', { name: 'Me gusta' })).toHaveTextContent('4');
     expect(screen.getByLabelText('Un vídeo', { selector: 'video' })).toHaveAttribute('controls');
     await user.click(screen.getByRole('button', { name: 'Me gusta' }));
@@ -87,6 +95,52 @@ describe('VideoDetail', () => {
 
     await user.click(screen.getByRole('button', { name: /Quitar like/ }));
     expect(screen.getByRole('button', { name: 'Me gusta' })).toHaveTextContent('4');
+  });
+
+  it('restores the signed-in user video like when they return to the video', async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(<VideoDetail video={video} onBack={jest.fn()} />);
+    const likeButton = await screen.findByRole('button', { name: 'Me gusta' });
+    await waitFor(() => expect(likeButton).toBeEnabled());
+    await user.click(likeButton);
+    expect(await screen.findByRole('button', { name: /Quitar like/ })).toHaveTextContent('5');
+
+    unmount();
+    render(<VideoDetail video={video} onBack={jest.fn()} />);
+
+    await waitFor(() => expect(screen.getByRole('button', { name: /Quitar like/ })).toHaveTextContent('5'));
+    expect(screen.getByRole('button', { name: /Quitar like/ })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('records a view when the video page opens, only once per video', async () => {
+    const fetchMock = jest.mocked(global.fetch);
+    fetchMock.mockClear();
+    const { rerender } = render(
+      <StrictMode>
+        <VideoDetail video={video} onBack={jest.fn()} />
+      </StrictMode>
+    );
+
+    await waitFor(() => {
+      expect(
+        fetchMock.mock.calls.filter(
+          ([input, init]) => String(input).endsWith('/videos/video-1/views') && init?.method === 'POST'
+        )
+      ).toHaveLength(1);
+    });
+
+    rerender(
+      <StrictMode>
+        <VideoDetail video={relatedVideo} onBack={jest.fn()} />
+      </StrictMode>
+    );
+    await waitFor(() => {
+      expect(
+        fetchMock.mock.calls.filter(
+          ([input, init]) => String(input).endsWith('/videos/video-2/views') && init?.method === 'POST'
+        )
+      ).toHaveLength(1);
+    });
   });
 
   it('renders related video metadata and navigates to the selected video', async () => {
@@ -188,13 +242,21 @@ describe('VideoDetail', () => {
       author: 'Grace Hopper',
     };
     let commentData = [rootComment];
+    let rootCommentLiked = false;
     const fetchMock = jest.mocked(global.fetch);
     fetchMock.mockImplementation(async (input, init) => {
       const url = String(input);
-      if (url.includes('/comments/video/')) return createResponse(commentData);
+      if (url.includes('/comments/video/')) {
+        return createResponse(
+          commentData.map((comment) =>
+            comment.comment_id === 7 ? { ...comment, liked_by_current_user: rootCommentLiked } : comment
+          )
+        );
+      }
       if (url.includes('/comments/likeComment')) {
+        rootCommentLiked = !rootCommentLiked;
         commentData = commentData.map((comment) =>
-          comment.comment_id === 7 ? { ...comment, likes: comment.likes + 1 } : comment
+          comment.comment_id === 7 ? { ...comment, likes: comment.likes + (rootCommentLiked ? 1 : -1) } : comment
         );
         return createResponse({});
       }
@@ -229,8 +291,22 @@ describe('VideoDetail', () => {
       })
     ).toBe(true);
 
-    await user.click(within(rootCommentElement as HTMLElement).getAllByRole('button', { name: '0 me gusta' })[0]);
-    expect(await screen.findByRole('button', { name: '1 me gusta' })).toBeInTheDocument();
+    const commentLikeButton = within(rootCommentElement as HTMLElement).getAllByRole('button', {
+      name: 'Me gusta el comentario',
+    })[0];
+    expect(commentLikeButton).toHaveAttribute('aria-pressed', 'false');
+    await user.click(commentLikeButton);
+    const likedCommentButton = await within(rootCommentElement as HTMLElement).findByRole('button', {
+      name: 'Quitar me gusta del comentario',
+    });
+    expect(likedCommentButton).toHaveAttribute('aria-pressed', 'true');
+    expect(likedCommentButton).toHaveTextContent('1 me gusta');
+    await user.click(likedCommentButton);
+    const unlikedCommentButton = within(rootCommentElement as HTMLElement).getAllByRole('button', {
+      name: 'Me gusta el comentario',
+    })[0];
+    expect(unlikedCommentButton).toHaveAttribute('aria-pressed', 'false');
+    expect(unlikedCommentButton).toHaveTextContent('0 me gusta');
     await user.click(screen.getByRole('link', { name: 'Ada Lovelace' }));
     expect(window.location.pathname).toBe('/channel/42');
     window.history.pushState({}, '', '/');

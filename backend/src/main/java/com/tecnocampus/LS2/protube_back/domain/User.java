@@ -14,6 +14,7 @@ public class User {
     // The user has a unique id for the database.
 
     @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Getter
     private int user_id;
     @Getter
@@ -37,13 +38,9 @@ public class User {
     @Getter
     private boolean importedUser;
 
-    // Static atribute to keep track of the next user id to be assigned
-    private static int nextUserId = 0;
-
     // Constructor Method:
 
     public User() {
-        this.user_id = nextUserId++;
         this.username = "Lorem ipsum";
         this.password = "Lorem ipsum";
         this.email = "Lorem ipsum";
@@ -53,7 +50,6 @@ public class User {
     }
 
     public User(String username, String password, String enmail) {
-        this.user_id = nextUserId++;
         this.username = username;
         this.password = password;
         this.email = enmail;
@@ -63,7 +59,6 @@ public class User {
     }
 
     public User(String username, boolean importedUser) {
-        this.user_id = nextUserId++;
         this.username = username;
         this.password = null;
         this.email = null;

@@ -3,6 +3,8 @@ package com.tecnocampus.LS2.protube_back.domain;
 import java.util.LinkedList;
 
 import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import lombok.Setter;
 import lombok.Getter;
@@ -15,6 +17,7 @@ public class Channel {
     // The channel has a unique id for the database.
 
     @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Getter
     private int channel_id;
     @Getter
@@ -30,13 +33,9 @@ public class Channel {
     @Setter
     private LinkedList<Integer> subscribers;
 
-    // Statick atribute to keep track of the next channel id to be assigned
-    private static int nextChannelId = 0;
-
     // Constructor Method:
 
     public Channel() {
-        this.channel_id = nextChannelId++;
         this.channel_name = "Lorem ipsum";
         this.channel_description = "Lorem ipsum";
         this.videos = new LinkedList<Integer>();
@@ -44,7 +43,6 @@ public class Channel {
     }
 
     public Channel(String channel_name) {
-        this.channel_id = nextChannelId++;
         this.channel_name = channel_name;
         this.channel_description = "Lorem ipsum";
         this.videos = new LinkedList<Integer>();
@@ -52,7 +50,6 @@ public class Channel {
     }
 
     public Channel(String channel_name, String channel_description) {
-        this.channel_id = nextChannelId++;
         this.channel_name = channel_name;
         this.channel_description = channel_description;
         this.videos = new LinkedList<Integer>();
