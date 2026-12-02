@@ -1,5 +1,55 @@
 import { test, expect } from '@playwright/test';
 
+test('searches videos through the backend API', async ({ page }) => {
+  await page.route('**/api/**', async (route) => {
+    const url = new URL(route.request().url());
+    const headers = { 'content-type': 'application/json', 'access-control-allow-origin': '*' };
+
+    if (url.pathname === '/api/videos/search') {
+      const videos = [
+        {
+          id: '1',
+          title: 'Cat videos',
+          description: 'A cat compilation',
+          url: '/media/1.mp4',
+          duration: 90,
+          views: 10,
+          likes: 2,
+        },
+        {
+          id: '2',
+          title: 'Space search result',
+          description: 'A trip through space',
+          url: '/media/2.mp4',
+          duration: 120,
+          views: 5,
+          likes: 1,
+        },
+      ];
+      const query = url.searchParams.get('query')?.toLowerCase() ?? '';
+      await route.fulfill({
+        headers,
+        body: JSON.stringify(videos.filter((video) => video.title.toLowerCase().includes(query))),
+      });
+      return;
+    }
+
+    if (url.pathname === '/api/auth/me') {
+      await route.fulfill({ status: 401, headers, body: '{}' });
+      return;
+    }
+
+    await route.fulfill({ status: 204, headers, body: '' });
+  });
+
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Cat videos' })).toBeVisible();
+  await page.getByRole('searchbox', { name: 'Buscar vídeos' }).fill('space');
+  await page.getByRole('button', { name: 'Buscar' }).click();
+  await expect(page.getByRole('heading', { name: 'Space search result' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Cat videos' })).toHaveCount(0);
+});
+
 test('comment avatars are visible', async ({ page }) => {
   await page.route('**/api/**', async (route) => {
     const url = new URL(route.request().url());
@@ -11,15 +61,17 @@ test('comment avatars are visible', async ({ page }) => {
     if (url.pathname === '/api/videos') {
       await route.fulfill({
         headers,
-        body: JSON.stringify([{
-          id: '1',
-          title: 'Vídeo de prueba',
-          description: 'Descripción',
-          url: '/media/1.mp4',
-          duration: 120,
-          views: 10,
-          likes: 2,
-        }]),
+        body: JSON.stringify([
+          {
+            id: '1',
+            title: 'Vídeo de prueba',
+            description: 'Descripción',
+            url: '/media/1.mp4',
+            duration: 120,
+            views: 10,
+            likes: 2,
+          },
+        ]),
       });
       return;
     }
@@ -48,16 +100,18 @@ test('comment avatars are visible', async ({ page }) => {
     if (url.pathname === '/api/comments/video/1') {
       await route.fulfill({
         headers,
-        body: JSON.stringify([{
-          comment_id: 1,
-          user_id: 42,
-          father_comment_id: -1,
-          likes: 0,
-          textt: 'Comentario visible',
-          author: 'Ada Lovelace',
-          timestamp: 1790785620,
-          avatar_url: null,
-        }]),
+        body: JSON.stringify([
+          {
+            comment_id: 1,
+            user_id: 42,
+            father_comment_id: -1,
+            likes: 0,
+            textt: 'Comentario visible',
+            author: 'Ada Lovelace',
+            timestamp: 1790785620,
+            avatar_url: null,
+          },
+        ]),
       });
       return;
     }

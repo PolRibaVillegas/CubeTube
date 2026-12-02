@@ -668,6 +668,10 @@ public class VideoService {
     }
 
     public List<VideosInformation> searchVideos(String query) {
-        return List.of();
+        String normalizedQuery = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
+        return getVideos().stream()
+                .filter(video -> normalizedQuery.isEmpty()
+                        || video.title().toLowerCase(Locale.ROOT).contains(normalizedQuery))
+                .toList();
     }
 }

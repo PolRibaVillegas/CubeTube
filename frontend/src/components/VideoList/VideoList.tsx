@@ -1,56 +1,56 @@
 import { useMemo, useState } from 'react';
-import { useVideoStore } from '../../hooks/useVideoStore';
+import type { FormEvent } from 'react';
 import type { Video } from '../../types/video';
 
 type Props = {
-  videos?: Video[];
+  videos: Video[];
   isLoading?: boolean;
   error?: string | null;
   onVideoSelect?: (video: Video) => void;
+  searchQuery?: string;
+  onSearchQueryChange?: (query: string) => void;
+  onSearchSubmit?: (event: FormEvent<HTMLFormElement>) => void;
+  isSearchActive?: boolean;
 };
 
 const INITIAL_VIDEO_COUNT = 6;
 const ADDITIONAL_VIDEO_COUNT = 18;
 
 export function VideoList({
-  videos: videosFromProps,
-  isLoading: isLoadingFromProps,
-  error: errorFromProps,
+  videos,
+  isLoading = false,
+  error = null,
   onVideoSelect,
+  searchQuery,
+  onSearchQueryChange,
+  onSearchSubmit,
+  isSearchActive = false,
 }: Props) {
-  const store = useVideoStore();
-  const videos = videosFromProps ?? store.videos;
-  const isLoading = isLoadingFromProps ?? store.isLoading;
-  const error = errorFromProps ?? store.error;
-  const [searchTerm, setSearchTerm] = useState('');
   const [visibleCount, setVisibleCount] = useState(INITIAL_VIDEO_COUNT);
-  const normalizedSearchTerm = searchTerm.trim().toLocaleLowerCase();
 
   const sortedVideos = useMemo(() => [...videos].sort((first, second) => second.views - first.views), [videos]);
-  const visibleVideos = useMemo(() => {
-    if (normalizedSearchTerm) {
-      return sortedVideos.filter((video) => video.title.toLocaleLowerCase().includes(normalizedSearchTerm));
-    }
-
-    return sortedVideos.slice(0, visibleCount);
-  }, [normalizedSearchTerm, sortedVideos, visibleCount]);
+  const visibleVideos = isSearchActive ? sortedVideos : sortedVideos.slice(0, visibleCount);
 
   return (
     <section aria-labelledby="video-list-title">
       <h2 id="video-list-title">Videos</h2>
-      <label htmlFor="video-search">Buscar videos</label>
-      <input
-        id="video-search"
-        type="search"
-        value={searchTerm}
-        onChange={(event) => setSearchTerm(event.target.value)}
-        placeholder="Buscar por título"
-      />
-      {isLoading && <p role="status">Cargando videos...</p>}
+      {onSearchSubmit && onSearchQueryChange && (
+        <form onSubmit={onSearchSubmit}>
+          <label htmlFor="video-search">Buscar vídeos</label>
+          <input
+            id="video-search"
+            type="search"
+            value={searchQuery ?? ''}
+            onChange={(event) => onSearchQueryChange(event.target.value)}
+            placeholder="Buscar por título"
+          />
+          <button type="submit">Buscar</button>
+        </form>
+      )}
+      {isLoading && <p role="status">Cargando vídeos...</p>}
       {!isLoading && error && <p role="alert">{error}</p>}
-      {!isLoading && !error && videos.length === 0 && <p>No hay videos disponibles.</p>}
-      {!isLoading && !error && videos.length > 0 && visibleVideos.length === 0 && (
-        <p role="status">No se encontraron videos.</p>
+      {!isLoading && !error && videos.length === 0 && (
+        <p role="status">{isSearchActive ? 'No se encontraron vídeos.' : 'No hay videos disponibles.'}</p>
       )}
       {!isLoading && !error && visibleVideos.length > 0 && (
         <>
@@ -95,7 +95,7 @@ export function VideoList({
               </li>
             ))}
           </ul>
-          {!normalizedSearchTerm && visibleVideos.length < sortedVideos.length && (
+          {!isSearchActive && visibleVideos.length < sortedVideos.length && (
             <button type="button" onClick={() => setVisibleCount((count) => count + ADDITIONAL_VIDEO_COUNT)}>
               View more
             </button>

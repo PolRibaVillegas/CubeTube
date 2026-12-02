@@ -55,6 +55,37 @@ class VideoServiceTest {
     }
 
     @Test
+    void shouldSearchVideoTitlesCaseInsensitivelyAndReturnAllForBlankQuery(@TempDir Path storeDirectory)
+            throws IOException {
+        Files.writeString(
+                storeDirectory.resolve("1.json"),
+                """
+                {
+                  "id": "1",
+                  "title": "Café de Java",
+                  "meta": { "description": "A first video" }
+                }
+                """
+        );
+        Files.writeString(
+                storeDirectory.resolve("2.json"),
+                """
+                {
+                  "id": "2",
+                  "title": "A journey through space",
+                  "meta": { "description": "A second video" }
+                }
+                """
+        );
+        VideoService videoService = new VideoService(storeDirectory.toString(), new ObjectMapper());
+
+        assertEquals(List.of("1"), videoService.searchVideos(" CAFÉ ").stream()
+                .map(VideosInformation::video_id)
+                .toList());
+        assertEquals(2, videoService.searchVideos(" ").size());
+    }
+
+    @Test
     void shouldReturnVideoViewDatesForStatistics(@TempDir Path storeDirectory) throws IOException {
         Files.writeString(
                 storeDirectory.resolve("7.json"),

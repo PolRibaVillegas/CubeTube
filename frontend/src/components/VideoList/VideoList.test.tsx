@@ -3,14 +3,6 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { VideoList } from './VideoList';
 import type { Video } from '../../types/video';
 
-jest.mock('../../hooks/useVideoStore', () => ({
-  useVideoStore: jest.fn(),
-}));
-
-import { useVideoStore } from '../../hooks/useVideoStore';
-
-const mockedUseVideoStore = jest.mocked(useVideoStore);
-
 const videos: Video[] = [
   {
     id: 'video-1',
@@ -57,11 +49,6 @@ describe('VideoList', () => {
   beforeEach(() => {
     playMock.mockClear();
     pauseMock.mockClear();
-    mockedUseVideoStore.mockReturnValue({
-      videos: [],
-      isLoading: false,
-      error: null,
-    });
   });
 
   afterAll(() => {
@@ -70,26 +57,20 @@ describe('VideoList', () => {
   });
 
   it('shows the loading state', () => {
-    mockedUseVideoStore.mockReturnValue({
-      videos: [],
-      isLoading: true,
-      error: null,
-    });
+    render(<VideoList videos={[]} isLoading />);
 
-    render(<VideoList />);
-
-    expect(screen.getByRole('status')).toHaveTextContent('Cargando videos...');
+    expect(screen.getByRole('status')).toHaveTextContent('Cargando vídeos...');
   });
 
   it('shows an empty-state message when there are no videos', () => {
-    render(<VideoList />);
+    render(<VideoList videos={[]} />);
 
     expect(screen.getByText('No hay videos disponibles.')).toBeInTheDocument();
     expect(screen.queryByRole('list')).not.toBeInTheDocument();
   });
 
   it('shows the error state', () => {
-    render(<VideoList error="No se han podido cargar los videos." />);
+    render(<VideoList videos={[]} error="No se han podido cargar los videos." />);
 
     expect(screen.getByRole('alert')).toHaveTextContent('No se han podido cargar los videos.');
   });
@@ -104,24 +85,6 @@ describe('VideoList', () => {
     expect(screen.getByRole('heading', { name: 'Primer video' })).toBeInTheDocument();
     expect(screen.queryByText('Descripción del segundo video')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'View more' })).toBeInTheDocument();
-  });
-
-  it('filters videos by title', () => {
-    render(<VideoList videos={videos} />);
-
-    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'fuera de los más vistos' } });
-
-    expect(screen.getAllByRole('listitem')).toHaveLength(1);
-    expect(screen.getByRole('heading', { name: 'Video fuera de los más vistos' })).toBeInTheDocument();
-    expect(screen.getByLabelText('Reproducir Video fuera de los más vistos')).toBeInTheDocument();
-  });
-
-  it('shows a message when no videos match the search', () => {
-    render(<VideoList videos={videos} />);
-
-    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'missing video' } });
-
-    expect(screen.getByRole('status')).toHaveTextContent('No se encontraron videos.');
   });
 
   it('previews a video while hovering and resets it when leaving', () => {
@@ -142,8 +105,10 @@ describe('VideoList', () => {
 
     render(<VideoList videos={[videoWithThumbnail]} />);
 
-    expect(screen.getByRole('img', { name: 'Miniatura de Primer video' }))
-      .toHaveAttribute('src', '/media/video-1.thumb.webp');
+    expect(screen.getByRole('img', { name: 'Miniatura de Primer video' })).toHaveAttribute(
+      'src',
+      '/media/video-1.thumb.webp'
+    );
     expect(screen.queryByLabelText('Reproducir Primer video')).not.toBeInTheDocument();
   });
 
