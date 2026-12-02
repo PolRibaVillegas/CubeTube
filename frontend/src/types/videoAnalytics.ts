@@ -1,6 +1,9 @@
 export interface VideoStatistics {
   video_id: string;
   title: string;
+  description?: string;
+  url?: string;
+  thumbnail_url?: string | null;
   description: string;
   duration: number;
   views: number;
