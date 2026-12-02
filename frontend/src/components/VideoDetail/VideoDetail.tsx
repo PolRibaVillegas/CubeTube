@@ -425,7 +425,7 @@ export function VideoDetail({ video, onBack, onViewStatistics }: Props) {
             <h1 id="video-detail-title">{video.title}</h1>
             <div className="video-actions">
               <div className="channel-information">
-                <Avatar name={channelName} size="small" />
+                <Avatar src={creator?.avatar_url} name={channelName} size="small" />
                 <div className="channel-details">
                   {creator ? (
                     <button

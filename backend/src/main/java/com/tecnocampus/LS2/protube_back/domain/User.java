@@ -5,6 +5,8 @@ import jakarta.persistence.*;
 import lombok.Setter;
 import lombok.Getter;
 
+import java.util.Objects;
+
 @Entity
 @Table(name = "users")
 public class User {
@@ -18,8 +20,8 @@ public class User {
     @Getter
     private int user_id;
     @Getter
-    @OneToOne(cascade = CascadeType.ALL, optional = true)
-    @JoinColumn(name = "channel_channel_id")
+    @OneToOne(cascade = CascadeType.ALL, optional = false)
+    @JoinColumn(name = "channel_channel_id", nullable = false)
     private Channel channel;
     @Getter
     @Setter
@@ -46,7 +48,7 @@ public class User {
         this.email = "Lorem ipsum";
         this.importedUser = false;
 
-        channel = null;
+        ensureChannel();
     }
 
     public User(String username, String password, String enmail) {
@@ -55,7 +57,7 @@ public class User {
         this.email = enmail;
         this.importedUser = false;
 
-        channel = null;
+        ensureChannel();
     }
 
     public User(String username, boolean importedUser) {
@@ -64,8 +66,7 @@ public class User {
         this.email = null;
         this.importedUser = importedUser;
 
-        String channelName = username + "'s channel";
-        channel = new Channel(channelName);
+        ensureChannel();
     }
 
     // Utility Methods:
@@ -82,6 +83,12 @@ public class User {
     }
 
     public void setChannel(Channel channel) {
-        this.channel = channel;
+        this.channel = Objects.requireNonNull(channel);
+    }
+
+    public void ensureChannel() {
+        if (channel == null) {
+            channel = new Channel(username + "'s channel");
+        }
     }
 }

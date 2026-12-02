@@ -663,7 +663,8 @@ public class VideoService {
         return new VideoCreatorInformation(
                 String.valueOf(user.getUser_id()),
                 String.valueOf(channel.getChannel_id()),
-                user.getUsername()
+                user.getUsername(),
+                user.getAvatarUrl()
         );
     }
 

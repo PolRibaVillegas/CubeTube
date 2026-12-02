@@ -279,6 +279,33 @@ p {
   max-width: 48rem;
 }
 
+.channel-edit-toggle {
+  margin: 0 0 0.75rem;
+}
+
+.channel-edit-form {
+  display: grid;
+  gap: 1rem;
+  max-width: 48rem;
+  margin-top: 1.5rem;
+}
+
+.channel-edit-save {
+  justify-self: start;
+  padding: 0.65rem 1rem;
+  border: 1px solid var(--electric-blue);
+  border-radius: 0.5rem;
+  color: #07111a;
+  background: var(--electric-blue-bright);
+  cursor: pointer;
+  font-weight: 800;
+}
+
+.channel-edit-save:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
 .channel-subscribe {
   margin-top: 1rem;
 }
@@ -1495,6 +1522,11 @@ p {
   width: 100%;
   min-width: 34rem;
   overflow: visible;
+}
+
+.video-analytics-svg--single-day {
+  max-width: 38rem;
+  min-width: 20rem;
 }
 
 .video-analytics-grid-line {

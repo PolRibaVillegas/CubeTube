@@ -1,6 +1,6 @@
 export interface User {
   user_id: string;
-  channel_id: string | null;
+  channel_id: string;
   username: string;
   email?: string;
   avatar_url?: string | null;

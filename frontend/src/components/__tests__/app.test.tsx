@@ -18,18 +18,15 @@ jest.mock('../Header/Header', () => ({
     onLogin,
     onLogout,
     onMyChannel,
-    onCreateChannel,
   }: {
     onLogin: () => void;
     onLogout: () => void;
     onMyChannel: () => void;
-    onCreateChannel: () => void;
   }) => (
     <nav>
       <button onClick={onLogin}>Mock login</button>
       <button onClick={onLogout}>Mock logout</button>
       <button onClick={onMyChannel}>Mock my channel</button>
-      <button onClick={onCreateChannel}>Mock create channel</button>
     </nav>
   ),
 }));
@@ -68,20 +65,6 @@ jest.mock('../../pages/Auth', () => ({
       <button onClick={() => onAuthenticated({ user_id: '42', username: 'viewer', email: 'viewer@example.com' })}>
         Mock authenticate
       </button>
-    </>
-  ),
-}));
-jest.mock('../../pages/CreateChannel', () => ({
-  CreateChannel: ({
-    onCreated,
-    onBack,
-  }: {
-    onCreated: (channel: { channel_id: string }) => void;
-    onBack: () => void;
-  }) => (
-    <>
-      <button onClick={onBack}>Mock create back</button>
-      <button onClick={() => onCreated({ channel_id: 'channel-42' })}>Mock channel created</button>
     </>
   ),
 }));
@@ -214,8 +197,7 @@ describe('App direct video routes', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Mock login' }));
     fireEvent.click(screen.getByRole('button', { name: 'Mock authenticate' }));
 
-    fireEvent.click(screen.getByRole('button', { name: 'Mock create channel' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Mock channel created' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Mock my channel' }));
     expect(screen.getByTestId('channel-user-id')).toHaveTextContent('42');
     fireEvent.click(screen.getByRole('button', { name: 'Mock channel select' }));
     expect(screen.getByTestId('video-detail')).toHaveTextContent('Video channel-selected');

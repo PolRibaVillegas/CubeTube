@@ -5,7 +5,7 @@ export interface VideoStatistics {
   duration: number;
   views: number;
   likes: number;
-  view_dates: string[];
+  view_dates: Array<string | [number, number, number]>;
   legacy_view_counts_by_date?: Record<string, number>;
   legacy_view_dates_backfilled?: boolean;
 }
