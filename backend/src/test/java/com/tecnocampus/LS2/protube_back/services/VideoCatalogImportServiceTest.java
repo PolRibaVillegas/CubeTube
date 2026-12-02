@@ -82,10 +82,10 @@ class VideoCatalogImportServiceTest {
         AtomicInteger nextUserId = new AtomicInteger(1);
         when(userRepository.findByUsernameIgnoreCase(anyString()))
                 .thenAnswer(invocation -> usersByName.get(((String) invocation.getArgument(0)).toLowerCase()));
-        when(userRepository.findById(anyInt()))
+        /*when(userRepository.findById(anyInt()))
                 .thenAnswer(invocation -> usersByName.values().stream()
                         .filter(user -> user.getUser_id() == invocation.getArgument(0))
-                        .findFirst());
+                        .findFirst());*/
         when(userRepository.save(any(User.class)))
                 .thenAnswer(invocation -> {
                     User user = invocation.getArgument(0);
