@@ -54,6 +54,21 @@ public class ChannelService {
         return user != null && user.getChannel() != null && user.getChannel().getChannel_id() == channelId;
     }
 
+    @Transactional
+    public ChannelInformation updateChannel(int channelId, ChannelCommand command) {
+        if (command == null || command.channel_name() == null || command.channel_name().isBlank()) {
+            return null;
+        }
+        Channel channel = channelRepository.findById(channelId).orElse(null);
+        if (channel == null) {
+            return null;
+        }
+
+        channel.setChannel_name(command.channel_name().trim());
+        channel.setChannel_description(command.channel_description() == null ? "" : command.channel_description().trim());
+        return ChannelMapper.outputToInformation(channelRepository.save(channel));
+    }
+
     public ChannelInformation change_name(int channel_id, String new_name) {
         Channel channel_to_change = channelRepository.findById(channel_id).orElse(null);
 

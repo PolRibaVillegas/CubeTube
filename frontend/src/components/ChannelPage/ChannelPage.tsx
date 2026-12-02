@@ -34,6 +34,11 @@ export function ChannelPage({ userId, onVideoSelect, onBack }: Props) {
   const [subscribed, setSubscribed] = useState(false);
   const [avatarDraft, setAvatarDraft] = useState('');
   const [isAvatarModalOpen, setIsAvatarModalOpen] = useState(false);
+  const [isChannelEditorOpen, setIsChannelEditorOpen] = useState(false);
+  const [channelNameDraft, setChannelNameDraft] = useState('');
+  const [channelDescriptionDraft, setChannelDescriptionDraft] = useState('');
+  const [channelEditError, setChannelEditError] = useState<string | null>(null);
+  const [isSavingChannel, setIsSavingChannel] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -95,7 +100,7 @@ export function ChannelPage({ userId, onVideoSelect, onBack }: Props) {
   const videoIds = new Set((channel.video_ids ?? []).map(String));
   const channelVideos = allVideos.videos.filter((video) => videoIds.has(video.id));
   const videosError = allVideos.error;
-  const canCreateVideo = auth.user?.username === user.username;
+  const canCreateVideo = auth.user?.user_id === user.user_id;
 
   async function toggleSubscription() {
     if (!auth.user || !channel) return;
@@ -153,6 +158,40 @@ export function ChannelPage({ userId, onVideoSelect, onBack }: Props) {
       throw saveError instanceof Error
         ? saveError
         : new Error('No se ha podido actualizar la foto.');
+    }
+  }
+
+  async function saveChannel(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!channel || !canCreateVideo || !channelNameDraft.trim()) return;
+
+    setChannelEditError(null);
+    setIsSavingChannel(true);
+    try {
+      const response = await fetch(
+        `${getEnv().API_BASE_URL}/channels/${encodeURIComponent(channel.channel_id)}`,
+        {
+          method: 'PUT',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            channel_name: channelNameDraft.trim(),
+            channel_description: channelDescriptionDraft.trim(),
+          }),
+        },
+      );
+      if (!response.ok) throw new Error('No se han podido guardar los cambios del canal.');
+      const updated: Channel = await response.json();
+      setChannel(updated);
+      setChannelNameDraft(updated.channel_name);
+      setChannelDescriptionDraft(updated.channel_description);
+      setIsChannelEditorOpen(false);
+    } catch (saveError: unknown) {
+      setChannelEditError(
+        saveError instanceof Error ? saveError.message : 'No se han podido guardar los cambios del canal.',
+      );
+    } finally {
+      setIsSavingChannel(false);
     }
   }
 
@@ -253,6 +292,22 @@ export function ChannelPage({ userId, onVideoSelect, onBack }: Props) {
           <div className="channel-profile-info">
             <h1 id="channel-title">{user.username}</h1>
             <p className="channel-name">@{channel.channel_name}</p>
+            {canCreateVideo && (
+              <button
+                type="button"
+                className="upload-toggle channel-edit-toggle"
+                aria-expanded={isChannelEditorOpen}
+                aria-controls="channel-edit-panel"
+                onClick={() => {
+                  setChannelNameDraft(channel.channel_name);
+                  setChannelDescriptionDraft(channel.channel_description ?? '');
+                  setChannelEditError(null);
+                  setIsChannelEditorOpen((open) => !open);
+                }}
+              >
+                {isChannelEditorOpen ? 'Cancelar' : 'Editar canal'}
+              </button>
+            )}
             {user.email && <p className="channel-email">{user.email}</p>}
             <div className="channel-stats">
               <span>{channel.total_subscribers} suscriptores</span>
@@ -266,6 +321,33 @@ export function ChannelPage({ userId, onVideoSelect, onBack }: Props) {
           </div>
         </div>
         {channel.channel_description && <p className="channel-description">{channel.channel_description}</p>}
+        {canCreateVideo && isChannelEditorOpen && (
+          <form id="channel-edit-panel" className="channel-edit-form" onSubmit={(event) => void saveChannel(event)}>
+            <div className="form-field">
+              <label htmlFor="channel-edit-name">Nombre del canal</label>
+              <input
+                id="channel-edit-name"
+                value={channelNameDraft}
+                onChange={(event) => setChannelNameDraft(event.target.value)}
+                maxLength={100}
+                required
+              />
+            </div>
+            <div className="form-field form-field-description">
+              <label htmlFor="channel-edit-description">Descripción</label>
+              <textarea
+                id="channel-edit-description"
+                rows={4}
+                value={channelDescriptionDraft}
+                onChange={(event) => setChannelDescriptionDraft(event.target.value)}
+              />
+            </div>
+            {channelEditError && <p role="alert">{channelEditError}</p>}
+            <button type="submit" className="channel-edit-save" disabled={isSavingChannel}>
+              {isSavingChannel ? 'Guardando...' : 'Guardar cambios'}
+            </button>
+          </form>
+        )}
       </section>
       {canCreateVideo && (
         <AvatarEditModal

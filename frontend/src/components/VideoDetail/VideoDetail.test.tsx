@@ -191,7 +191,12 @@ describe('VideoDetail', () => {
       const url = String(input);
       if (url.includes('/comments/video/')) return createResponse([]);
       if (url.includes('/videos/video-1/creator')) {
-        return createResponse({ user_id: 'creator/1', channel_id: 'channel-1', username: 'Video Creator' });
+        return createResponse({
+          user_id: 'creator/1',
+          channel_id: 'channel-1',
+          username: 'Video Creator',
+          avatar_url: 'data:image/png;base64,creator-avatar',
+        });
       }
       if (url.includes('/channels/channel-1')) return createResponse({ subscriber_ids: ['1'] });
       if (url.includes('/channels/unsubscribe')) return createResponse({}, false);
@@ -205,6 +210,10 @@ describe('VideoDetail', () => {
     );
 
     expect(await screen.findByRole('button', { name: 'Video Creator' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Foto de perfil de Video Creator' })).toHaveAttribute(
+      'src',
+      'data:image/png;base64,creator-avatar'
+    );
     expect(screen.getByRole('button', { name: 'Suscrito' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Leer más' }));
     expect(screen.getByText('Second description line')).toBeInTheDocument();

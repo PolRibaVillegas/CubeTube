@@ -59,16 +59,49 @@ public class ChannelController {
         return channelService.getChannel(channel_id);
     }
 
+    @PutMapping("/{channelId}")
+    public ResponseEntity<ChannelInformation> updateChannel(
+            @PathVariable int channelId,
+            @RequestBody ChannelCommand command,
+            HttpSession session
+    ) {
+        Integer userId = (Integer) session.getAttribute("userId");
+        if (userId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        if (!channelService.ownsChannel(userId, channelId)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
+        ChannelInformation channel = channelService.updateChannel(channelId, command);
+        return channel == null ? ResponseEntity.badRequest().build() : ResponseEntity.ok(channel);
+    }
+
     @PutMapping("/change_name")
-    @ResponseStatus(HttpStatus.OK)
-    public ChannelInformation change_name (@RequestParam int channel_id, @RequestParam String new_name) {
-        return channelService.change_name(channel_id, new_name);
+    public ResponseEntity<ChannelInformation> change_name(
+            @RequestParam int channel_id,
+            @RequestParam String new_name,
+            HttpSession session
+    ) {
+        Integer userId = (Integer) session.getAttribute("userId");
+        if (userId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        if (!channelService.ownsChannel(userId, channel_id)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
+        ChannelInformation channel = channelService.change_name(channel_id, new_name);
+        return channel == null ? ResponseEntity.notFound().build() : ResponseEntity.ok(channel);
     }
 
     @PutMapping("/change_description")
-    @ResponseStatus(HttpStatus.OK)
-    public ChannelInformation change_description (@RequestParam int channel_id, @RequestParam String new_description) {
-        return channelService.change_description(channel_id, new_description);
+    public ResponseEntity<ChannelInformation> change_description(
+            @RequestParam int channel_id,
+            @RequestParam String new_description,
+            HttpSession session
+    ) {
+        Integer userId = (Integer) session.getAttribute("userId");
+        if (userId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        if (!channelService.ownsChannel(userId, channel_id)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
+        ChannelInformation channel = channelService.change_description(channel_id, new_description);
+        return channel == null ? ResponseEntity.notFound().build() : ResponseEntity.ok(channel);
     }
 
     @PostMapping("/subscribe")

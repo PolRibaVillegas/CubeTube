@@ -78,6 +78,81 @@ it('shows the user and uploads a video from the channel', async () => {
   await waitFor(() => expect(mockedCreateVideo).toHaveBeenCalledWith(expect.objectContaining({ author: '1' })));
 });
 
+it('lets the channel owner edit the name and description together', async () => {
+  const fetchMock = jest.mocked(global.fetch);
+  fetchMock.mockImplementation(async (input, init) => {
+    if (init?.method === 'PUT') {
+      const updates = JSON.parse(String(init.body)) as {
+        channel_name: string;
+        channel_description: string;
+      };
+      return {
+        ok: true,
+        json: async () => ({
+          channel_id: '2',
+          ...updates,
+          total_videos: 0,
+          total_subscribers: 0,
+          video_ids: [],
+        }),
+      } as Response;
+    }
+    if (String(input).includes('/users/')) {
+      return { ok: true, json: async () => ({ user_id: '1', channel_id: '2', username: 'victor' }) } as Response;
+    }
+    return {
+      ok: true,
+      json: async () => ({
+        channel_id: '2',
+        channel_name: 'Canal',
+        channel_description: 'Descripción',
+        total_videos: 0,
+        total_subscribers: 0,
+        video_ids: [],
+      }),
+    } as Response;
+  });
+
+  render(<ChannelPage userId="1" onVideoSelect={jest.fn()} onBack={jest.fn()} />);
+  await screen.findByRole('heading', { name: 'victor' });
+  await userEvent.click(screen.getByRole('button', { name: 'Editar canal' }));
+
+  await userEvent.clear(screen.getByLabelText('Nombre del canal'));
+  await userEvent.type(screen.getByLabelText('Nombre del canal'), 'Canal actualizado');
+  await userEvent.clear(screen.getByLabelText('Descripción'));
+  await userEvent.type(screen.getByLabelText('Descripción'), 'Una nueva descripción');
+  await userEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+
+  await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(
+    expect.stringContaining('/channels/2'),
+    expect.objectContaining({
+      method: 'PUT',
+      credentials: 'include',
+      body: JSON.stringify({
+        channel_name: 'Canal actualizado',
+        channel_description: 'Una nueva descripción',
+      }),
+    }),
+  ));
+  expect(await screen.findByText('@Canal actualizado')).toBeInTheDocument();
+  expect(screen.getByText('Una nueva descripción')).toBeInTheDocument();
+  expect(screen.queryByLabelText('Nombre del canal')).not.toBeInTheDocument();
+});
+
+it('does not show channel editing controls to a different user', async () => {
+  mockedAuthStore.mockReturnValue({
+    user: { user_id: '2', channel_id: '3', username: 'victor' },
+    channel: null,
+    isLoading: false,
+    error: null,
+  });
+  render(<ChannelPage userId="1" onVideoSelect={jest.fn()} onBack={jest.fn()} />);
+
+  await screen.findByRole('heading', { name: 'victor' });
+
+  expect(screen.queryByRole('button', { name: 'Editar canal' })).not.toBeInTheDocument();
+});
+
 it('uploads a selected video file as multipart data', async () => {
   render(<ChannelPage userId="1" onVideoSelect={jest.fn()} onBack={jest.fn()} />);
   await screen.findByRole('heading', { name: 'victor' });
