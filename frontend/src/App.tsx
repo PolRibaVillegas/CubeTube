@@ -125,6 +125,7 @@ function App() {
     window.history.pushState({}, '', '/auth');
     setSelectedVideo(null);
     setAnalyticsVideoId(null);
+    setWatchVideoId(null);
     setChannelUserId(null);
     setIsAuthRoute(true);
   };
@@ -135,6 +136,7 @@ function App() {
     window.history.pushState({}, '', '/');
     setSelectedVideo(null);
     setAnalyticsVideoId(null);
+    setWatchVideoId(null);
     setIsAuthRoute(false);
     setChannelUserId(null);
   };
@@ -143,6 +145,7 @@ function App() {
     window.history.pushState({}, '', '/channel');
     setSelectedVideo(null);
     setAnalyticsVideoId(null);
+    setWatchVideoId(null);
     setIsAuthRoute(false);
     setChannelUserId(auth.user?.user_id ?? null);
   };
