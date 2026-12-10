@@ -170,6 +170,29 @@ describe('App direct video routes', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
+  it('navigates to my channel after opening a related video route', async () => {
+    jest.mocked(global.fetch).mockImplementation(async (input) => {
+      const requestUrl = String(input);
+      if (requestUrl.endsWith('/videos/first')) {
+        return createResponse(createBackendVideo('first'));
+      }
+      if (requestUrl.endsWith('/videos/second')) {
+        return createResponse(createBackendVideo('second'));
+      }
+      return Promise.reject(new Error(`Unexpected request: ${requestUrl}`));
+    });
+
+    render(<App />);
+    expect(await screen.findByTestId('video-detail')).toHaveAttribute('data-video-id', 'first');
+
+    window.history.pushState({}, '', '/watch/second');
+    fireEvent(window, new PopStateEvent('popstate'));
+    expect(await screen.findByTestId('video-detail')).toHaveAttribute('data-video-id', 'second');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mock my channel' }));
+    expect(screen.getByTestId('channel-user-id')).toHaveTextContent('42');
+  });
+
   it('displays a load error instead of leaving the page in its loading state', async () => {
     jest.mocked(global.fetch).mockResolvedValue(createResponse(createBackendVideo('first'), false));
 
