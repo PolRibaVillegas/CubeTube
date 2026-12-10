@@ -261,8 +261,9 @@ sudo apt-get remove package // (yt-dlp or ffmpeg)
 
 ### Backend
 
-Run `ProtubeBackApplication` from the menu on the top right of IntelliJ IDEA. The backend defaults to
-`~/.protube/store/`; set `ENV_PROTUBE_STORE_DIR` if you want to use another folder for videos and persistent data.
+Run `ProtubeBackApplication` from the menu on the top right of IntelliJ IDEA. The shared run configuration uses the
+`store/` folder beside the project directory for videos and persistent data. For other ways of running the backend,
+the default is `~/.protube/store/`; set `ENV_PROTUBE_STORE_DIR` to use another folder.
 ![img.png](resources/run%20backend.png)
 ![img.png](resources/edit_env_variable.png)
 

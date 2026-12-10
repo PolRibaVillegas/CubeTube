@@ -19,9 +19,11 @@ The repo is a monorepo with two independently built apps plus a Python tool:
 
 ### Backend (`backend/`)
 
-* Run the app: run `ProtubeBackApplication` from the IDE, or `./mvnw spring-boot:run`. The video store defaults to
-  `~/.protube/store/`; set `ENV_PROTUBE_STORE_DIR` to use a different absolute path (see `application.properties`).
-  OAuth login also needs `ENV_PROTUBE_GOOGLE_CLIENT_ID` / `ENV_PROTUBE_GOOGLE_CLIENT_SECRET`.
+* Run the app: run `ProtubeBackApplication` from the IDE, or `./mvnw spring-boot:run`. The shared IntelliJ run
+  configuration uses the `store/` folder beside the project directory; other launch methods default to
+  `~/.protube/store/`. Set `ENV_PROTUBE_STORE_DIR` to use another absolute path (see `application.properties`).
+  Keep the video files, metadata and H2 database in the same store. OAuth login also needs
+  `ENV_PROTUBE_GOOGLE_CLIENT_ID` / `ENV_PROTUBE_GOOGLE_CLIENT_SECRET`.
 * Build + run all tests: `./mvnw clean verify` (from `backend/`).
 * Run a single test class: `./mvnw test -Dtest=ClassName`; a single method: `./mvnw test -Dtest=ClassName#methodName`.
 * Coverage report (JaCoCo, used in CI): `./mvnw clean verify -Pcoverage`; HTML report at

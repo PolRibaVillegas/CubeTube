@@ -90,9 +90,9 @@ mvn spring-boot:run
   history.
 * Do not use the video grabber's `--recreate` option on a store you want to keep: it wipes the store folder,
   including the persistent H2 database.
-* From IntelliJ you can instead use the shared **ProtubeBackApplication** run configuration (`.run/`). Its default
-  store is `$USER_HOME$/.protube/store/`; set `ENV_PROTUBE_STORE_DIR` to your video store folder if you keep videos
-  elsewhere.
+* From IntelliJ you can instead use the shared **ProtubeBackApplication** run configuration (`.run/`). It uses the
+  `store/` folder beside the project directory so the video files and H2 account database stay together. If your
+  videos and accounts are in another store, set `ENV_PROTUBE_STORE_DIR` to that folder, ending with a path separator.
 * CORS is open for `/api/**` and `/auth/**`, so the Vite dev server can call the API directly.
 
 ### Frontend
@@ -208,6 +208,8 @@ The `prod` profile uses PostgreSQL. The commented H2 URL is only for local testi
   in the environment of the process running the app. IDEs usually need a restart to pick up new OS-level variables.
 * **Videos list loads but thumbnails/videos 404**: check that `ENV_PROTUBE_STORE_DIR` ends with a path separator and
   points to the folder containing the `.mp4`/`.webp` files.
+* **Videos and accounts both appear missing**: check that the backend is using the store containing the `.json`
+  video metadata and `protube-db.mv.db`; changing the store directory switches both video metadata and accounts.
 * **Frontend can't reach the API in dev**: make sure the backend is running on port 8080, or adjust
   `VITE_API_DOMAIN` in `.env.development.local`.
 * **Port already in use**: change `server.port` (backend) or run `npm run dev -- --port 5174` (frontend).
