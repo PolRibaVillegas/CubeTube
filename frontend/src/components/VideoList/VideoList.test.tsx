@@ -1,5 +1,6 @@
 import '@testing-library/jest-dom';
 import { fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { VideoList } from './VideoList';
 import type { Video } from '../../types/video';
 
@@ -106,14 +107,35 @@ describe('VideoList', () => {
     expect(screen.getByRole('button', { name: 'View more' })).toBeInTheDocument();
   });
 
-  it('filters videos by title', () => {
+  it('filters videos by title', async () => {
+    const user = userEvent.setup();
     render(<VideoList videos={videos} />);
 
-    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'fuera de los más vistos' } });
+    await user.type(screen.getByRole('searchbox'), 'fuera de los más vistos');
 
     expect(screen.getAllByRole('listitem')).toHaveLength(1);
     expect(screen.getByRole('heading', { name: 'Video fuera de los más vistos' })).toBeInTheDocument();
     expect(screen.getByLabelText('Reproducir Video fuera de los más vistos')).toBeInTheDocument();
+  });
+
+  it('searches titles without case sensitivity or surrounding whitespace', async () => {
+    const user = userEvent.setup();
+    render(<VideoList videos={videos} />);
+
+    await user.type(screen.getByRole('searchbox', { name: 'Buscar videos' }), '  PRIMER VIDEO  ');
+
+    expect(screen.getAllByRole('listitem')).toHaveLength(1);
+    expect(screen.getByRole('heading', { name: 'Primer video' })).toBeInTheDocument();
+  });
+
+  it('calls the selection handler when a video is opened', async () => {
+    const user = userEvent.setup();
+    const onVideoSelect = jest.fn();
+    render(<VideoList videos={videos} onVideoSelect={onVideoSelect} />);
+
+    await user.click(screen.getByRole('button', { name: 'Ver Primer video' }));
+
+    expect(onVideoSelect).toHaveBeenCalledWith(expect.objectContaining({ id: 'video-1' }));
   });
 
   it('shows a message when no videos match the search', () => {

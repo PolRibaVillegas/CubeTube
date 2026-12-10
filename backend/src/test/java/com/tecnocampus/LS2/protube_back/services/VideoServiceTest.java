@@ -1,12 +1,18 @@
 package com.tecnocampus.LS2.protube_back.services;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.tecnocampus.LS2.protube_back.domain.User;
+import com.tecnocampus.LS2.protube_back.persistance.UserRepository;
+import com.tecnocampus.LS2.protube_back.services.inputDTO.VideoCommand;
+import com.tecnocampus.LS2.protube_back.services.outputDTO.VideoCreatorInformation;
 import com.tecnocampus.LS2.protube_back.services.outputDTO.VideoLikeInformation;
 import com.tecnocampus.LS2.protube_back.services.outputDTO.VideoStatisticsInformation;
 import com.tecnocampus.LS2.protube_back.services.outputDTO.VideosInformation;
 import org.springframework.mock.web.MockMultipartFile;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -14,11 +20,17 @@ import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 class VideoServiceTest {
 
@@ -52,6 +64,77 @@ class VideoServiceTest {
                 new VideosInformation("7", "Test video", "A test video", "/media/7.mp4", 12.5, 42, 6),
                 videoService.getVideo("7")
         );
+    }
+
+    @Test
+    void shouldListMetadataInSortedOrderAndIgnoreNonVideoFiles(@TempDir Path storeDirectory) throws IOException {
+        Files.writeString(storeDirectory.resolve("2.json"), """
+                {"id":2,"title":"Second","meta":{}}
+                """);
+        Files.writeString(storeDirectory.resolve("1.json"), """
+                {"id":1,"title":"First","meta":{}}
+                """);
+        Files.writeString(storeDirectory.resolve("3_tmp.info.json"), """
+                {"id":3,"title":"Temporary","meta":{}}
+                """);
+        Files.writeString(storeDirectory.resolve("notes.txt"), "not video metadata");
+        VideoService videoService = new VideoService(storeDirectory.toString(), new ObjectMapper());
+
+        assertEquals(
+                List.of("1", "2"),
+                videoService.getVideos().stream().map(VideosInformation::video_id).toList()
+        );
+    }
+
+    @Test
+    void shouldCreateVideoMetadataAndAssociateTheVideoWithItsAuthor(@TempDir Path storeDirectory) throws IOException {
+        User user = new User("author", "password", "author@example.test");
+        ReflectionTestUtils.setField(user, "user_id", 5);
+        UserRepository userRepository = mock(UserRepository.class);
+        when(userRepository.findById(5)).thenReturn(Optional.of(user));
+        when(userRepository.save(user)).thenReturn(user);
+        VideoService videoService = new VideoService(storeDirectory.toString(), new ObjectMapper(), userRepository);
+
+        VideosInformation created = videoService.createVideo(
+                new VideoCommand("Lesson", "Intro", "/media/lesson.mp4", 45, "5", "/media/cover.webp"),
+                5
+        );
+
+        assertEquals(
+                new VideosInformation("0", "Lesson", "Intro", "/media/lesson.mp4", "/media/cover.webp", 45, 0, 0),
+                created
+        );
+        assertEquals(List.of(0), user.getChannel().getVideos());
+        assertEquals("Lesson", new ObjectMapper().readTree(storeDirectory.resolve("0.json").toFile())
+                .path("title").asText());
+        verify(userRepository).save(user);
+    }
+
+    @Test
+    void shouldRejectVideoCreationByAnotherUsersChannel(@TempDir Path storeDirectory) {
+        VideoService videoService = new VideoService(storeDirectory.toString(), new ObjectMapper());
+
+        assertThrows(ResponseStatusException.class, () -> videoService.createVideo(
+                new VideoCommand("Lesson", "", "/media/lesson.mp4", 45, "8", null),
+                5
+        ));
+    }
+
+    @Test
+    void shouldFindTheCreatorAssociatedWithAVideo() {
+        User user = new User("creator", "password", "creator@example.test");
+        ReflectionTestUtils.setField(user, "user_id", 5);
+        ReflectionTestUtils.setField(user.getChannel(), "channel_id", 12);
+        user.setAvatarUrl("avatar-data");
+        user.AddNewVideo(7);
+        UserRepository userRepository = mock(UserRepository.class);
+        when(userRepository.findAll()).thenReturn(List.of(user));
+        VideoService videoService = new VideoService("unused", new ObjectMapper(), userRepository);
+
+        VideoCreatorInformation creator = videoService.getVideoCreator("7");
+
+        assertEquals(new VideoCreatorInformation("5", "12", "creator", "avatar-data"), creator);
+        assertNull(videoService.getVideoCreator("missing"));
     }
 
     @Test
