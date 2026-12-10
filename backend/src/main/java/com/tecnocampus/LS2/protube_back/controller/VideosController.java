@@ -5,6 +5,7 @@ import com.tecnocampus.LS2.protube_back.services.inputDTO.VideoCommand;
 import com.tecnocampus.LS2.protube_back.services.outputDTO.VideoCreatorInformation;
 import com.tecnocampus.LS2.protube_back.services.outputDTO.VideoLikeInformation;
 import com.tecnocampus.LS2.protube_back.services.outputDTO.VideoStatisticsInformation;
+import com.tecnocampus.LS2.protube_back.services.outputDTO.RandomVideosInformation;
 import com.tecnocampus.LS2.protube_back.services.outputDTO.VideosInformation;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.multipart.MultipartFile;
@@ -27,6 +28,14 @@ public class VideosController {
     @GetMapping("")
     public ResponseEntity<List<VideosInformation>> getVideos() {
         return ResponseEntity.ok().body(videoService.getVideos());
+    }
+
+    @GetMapping("/random")
+    public ResponseEntity<RandomVideosInformation> getRandomVideos(
+            @RequestParam(defaultValue = "8") int limit,
+            @RequestParam(required = false) List<String> exclude
+    ) {
+        return ResponseEntity.ok(videoService.getRandomVideos(limit, exclude));
     }
 
     @GetMapping("/{video_id}")

@@ -64,7 +64,7 @@ input:focus-visible {
 }
 
 .App-header > nav[aria-label='Navegación principal'] {
-  width: min(100%, 1120px);
+  width: min(100%, 1760px);
   display: flex;
   justify-content: flex-end;
   align-items: center;
@@ -172,6 +172,14 @@ input:focus-visible {
 .App-header > .video-detail,
 .App-header > .channel-page {
   width: min(100%, 1120px);
+}
+
+.App-header > main.home-page {
+  width: min(100%, 1760px);
+}
+
+.App-header section.home-video-section {
+  width: 100%;
 }
 
 .App-header > .video-detail,
@@ -598,6 +606,71 @@ p {
   padding: 0;
   list-style: none;
   text-align: left;
+}
+
+.home-video-section .video-results-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(16rem, 1fr);
+  gap: clamp(1.5rem, 3vw, 3rem);
+  align-items: start;
+}
+
+.home-video-section .video-list {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+}
+
+.load-more-panel {
+  position: sticky;
+  top: 28vh;
+  align-self: center;
+}
+
+.load-more-videos-button {
+  width: 100%;
+  min-height: min(45vh, 32rem);
+  padding: 1.5rem;
+  border: 3px solid #ffc66d;
+  border-radius: 1rem;
+  color: #080808;
+  background: linear-gradient(145deg, #ffe08a, #ffc12f);
+  box-shadow: 0 12px 30px rgba(255, 198, 109, 0.18);
+  cursor: pointer;
+  font-size: clamp(1.3rem, 2vw, 1.8rem);
+  font-weight: 900;
+  text-transform: uppercase;
+  transition:
+    background 160ms ease,
+    transform 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.load-more-videos-button:not(:disabled):hover {
+  background: linear-gradient(145deg, #ffe9ae, #ffd25c);
+  box-shadow: 0 16px 36px rgba(255, 198, 109, 0.28);
+  transform: translateY(-3px);
+}
+
+.load-more-videos-button:disabled {
+  border-color: #765a2c;
+  color: #d3c3a4;
+  background: #4a3b25;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+@media (max-width: 760px) {
+  .home-video-section .video-results-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .load-more-panel {
+    position: static;
+    grid-row: auto;
+  }
+
+  .load-more-videos-button {
+    min-height: 5rem;
+  }
 }
 
 .video-card {

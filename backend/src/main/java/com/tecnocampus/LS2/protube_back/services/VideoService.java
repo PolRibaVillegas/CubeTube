@@ -11,6 +11,7 @@ import com.tecnocampus.LS2.protube_back.services.inputDTO.VideoCommand;
 import com.tecnocampus.LS2.protube_back.services.outputDTO.VideoCreatorInformation;
 import com.tecnocampus.LS2.protube_back.services.outputDTO.VideoLikeInformation;
 import com.tecnocampus.LS2.protube_back.services.outputDTO.VideoStatisticsInformation;
+import com.tecnocampus.LS2.protube_back.services.outputDTO.RandomVideosInformation;
 import com.tecnocampus.LS2.protube_back.services.outputDTO.VideosInformation;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -28,6 +29,8 @@ import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Set;
 import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
@@ -38,6 +41,7 @@ import java.util.stream.Stream;
 public class VideoService {
 
     private static final Logger LOG = LoggerFactory.getLogger(VideoService.class);
+    private static final int RANDOM_VIDEO_BATCH_SIZE = 8;
 
     private final Path storeDirectory;
     private final ObjectMapper objectMapper;
@@ -669,6 +673,27 @@ public class VideoService {
     }
 
     public List<VideosInformation> searchVideos(String query) {
-        return List.of();
+        if (query == null || query.isBlank()) {
+            return List.of();
+        }
+
+        String normalizedQuery = query.trim().toLowerCase(Locale.ROOT);
+        return getVideos().stream()
+                .filter(video -> video.title().toLowerCase(Locale.ROOT).contains(normalizedQuery))
+                .toList();
+    }
+
+    public RandomVideosInformation getRandomVideos(int limit, List<String> excludedIds) {
+        Set<String> excluded = excludedIds == null ? Set.of() : Set.copyOf(excludedIds);
+        List<VideosInformation> availableVideos = new ArrayList<>(getVideos().stream()
+                .filter(video -> !excluded.contains(video.video_id()))
+                .toList());
+        Collections.shuffle(availableVideos, ThreadLocalRandom.current());
+
+        int batchSize = Math.min(Math.max(0, limit), RANDOM_VIDEO_BATCH_SIZE);
+        List<VideosInformation> videos = availableVideos.stream()
+                .limit(batchSize)
+                .toList();
+        return new RandomVideosInformation(videos, availableVideos.size() > videos.size());
     }
 }
