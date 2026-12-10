@@ -168,6 +168,13 @@ test('create channel form can be completed', async ({ page }) => {
   await page.route('**/api/**', async (route) => {
     const url = new URL(route.request().url());
     const headers = { 'content-type': 'application/json', 'access-control-allow-origin': '*' };
+    if (url.pathname === '/api/videos/random') {
+      await route.fulfill({
+        headers,
+        body: JSON.stringify({ videos: [], has_more: false }),
+      });
+      return;
+    }
     if (url.pathname === '/api/auth/me') {
       await route.fulfill({
         headers,
