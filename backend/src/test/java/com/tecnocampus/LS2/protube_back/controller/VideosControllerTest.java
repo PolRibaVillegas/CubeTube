@@ -3,6 +3,7 @@ package com.tecnocampus.LS2.protube_back.controller;
 import com.tecnocampus.LS2.protube_back.services.VideoService;
 import com.tecnocampus.LS2.protube_back.services.outputDTO.VideoLikeInformation;
 import com.tecnocampus.LS2.protube_back.services.outputDTO.VideoStatisticsInformation;
+import com.tecnocampus.LS2.protube_back.services.outputDTO.RandomVideosInformation;
 import com.tecnocampus.LS2.protube_back.services.outputDTO.VideosInformation;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -39,6 +40,16 @@ class VideosControllerTest {
         );
         when(videoService.getVideos()).thenReturn(videos);
         assertEquals(videos, videosController.getVideos().getBody());
+    }
+
+    @Test
+    void getRandomVideosExcludesPreviouslyLoadedIds() {
+        RandomVideosInformation randomVideos = new RandomVideosInformation(List.of(), false);
+        List<String> excludedIds = List.of("1", "2");
+        when(videoService.getRandomVideos(8, excludedIds)).thenReturn(randomVideos);
+
+        assertEquals(randomVideos, videosController.getRandomVideos(8, excludedIds).getBody());
+        verify(videoService).getRandomVideos(8, excludedIds);
     }
 
     @Test
