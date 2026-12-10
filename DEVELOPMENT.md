@@ -42,7 +42,7 @@ python3 main.py --store=/absolute/path/to/videos --id=10 --videos=../../resource
 
 | Variable                           | Needed for              | Description                                                                                      |
 |------------------------------------|-------------------------|--------------------------------------------------------------------------------------------------|
-| `ENV_PROTUBE_STORE_DIR`            | always                  | Absolute path of the video store folder. **End it with a path separator** (`/` or `\`) — it is used as a `file:` prefix to serve `/media/**`. |
+| `ENV_PROTUBE_STORE_DIR`            | optional                 | Absolute path of the video store folder. Defaults to `~/.protube/store/`. If set, **end it with a path separator** (`/` or `\`) — it is used as a `file:` prefix to serve `/media/**`. |
 | `ENV_PROTUBE_GOOGLE_CLIENT_ID`     | Google OAuth login      | Google OAuth client id                                                                           |
 | `ENV_PROTUBE_GOOGLE_CLIENT_SECRET` | Google OAuth login      | Google OAuth client secret                                                                       |
 | `ENV_PROTUBE_DB_USER`              | `prod` profile          | Database user (use `sa` with the default H2 datasource)                                          |
@@ -90,8 +90,9 @@ mvn spring-boot:run
   history.
 * Do not use the video grabber's `--recreate` option on a store you want to keep: it wipes the store folder,
   including the persistent H2 database.
-* From IntelliJ you can instead use the shared **ProtubeBackApplication** run configuration (`.run/`) — edit its
-  environment variables to point to your own store folder.
+* From IntelliJ you can instead use the shared **ProtubeBackApplication** run configuration (`.run/`). Its default
+  store is `$USER_HOME$/.protube/store/`; set `ENV_PROTUBE_STORE_DIR` to your video store folder if you keep videos
+  elsewhere.
 * CORS is open for `/api/**` and `/auth/**`, so the Vite dev server can call the API directly.
 
 ### Frontend
@@ -203,9 +204,8 @@ The `prod` profile uses PostgreSQL. The commented H2 URL is only for local testi
 
 ## Troubleshooting
 
-* **`Could not resolve placeholder 'ENV_PROTUBE_STORE_DIR'`** (or `ENV_PROTUBE_DB_USER`, ...): the variable isn't
-  set in the environment of the process running the app. IDEs usually need a restart to pick up new OS-level
-  variables.
+* **`Could not resolve placeholder 'ENV_PROTUBE_DB_USER'`** (or another database variable): the variable isn't set
+  in the environment of the process running the app. IDEs usually need a restart to pick up new OS-level variables.
 * **Videos list loads but thumbnails/videos 404**: check that `ENV_PROTUBE_STORE_DIR` ends with a path separator and
   points to the folder containing the `.mp4`/`.webp` files.
 * **Frontend can't reach the API in dev**: make sure the backend is running on port 8080, or adjust
