@@ -21,8 +21,7 @@ export async function checkAuth() {
   try {
     const user = (await request('/auth/me')) as User | null;
     const channelResponse = await fetch(`${getEnv().API_BASE_URL}/channels/me`, { credentials: 'include' });
-    const channel =
-      channelResponse.status === 204 ? null : channelResponse.ok ? await channelResponse.json() : null;
+    const channel = channelResponse.status === 204 ? null : channelResponse.ok ? await channelResponse.json() : null;
     state = { ...state, user, channel, error: null };
   } catch {
     state = { ...state, user: null, channel: null };

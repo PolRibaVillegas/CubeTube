@@ -10,7 +10,7 @@ it('always links authenticated users to their channel', () => {
       onLogin={jest.fn()}
       onLogout={jest.fn()}
       onMyChannel={onMyChannel}
-    />,
+    />
   );
 
   fireEvent.click(screen.getByRole('button', { name: 'Mi Canal' }));

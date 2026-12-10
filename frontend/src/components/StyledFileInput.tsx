@@ -70,7 +70,7 @@ export function StyledFileInput({
         <span>{selectedName ? selectedText : emptyText}</span>
       </label>
       <p className="styled-file-input-name" aria-live="polite">
-        {selectedName ? `Archivo seleccionado: ${selectedName}` : helpText ?? 'No hay ningún archivo seleccionado'}
+        {selectedName ? `Archivo seleccionado: ${selectedName}` : (helpText ?? 'No hay ningún archivo seleccionado')}
       </p>
     </div>
   );

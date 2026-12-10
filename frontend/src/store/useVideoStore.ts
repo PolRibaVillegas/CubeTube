@@ -27,7 +27,7 @@ export function normalizeVideo(video: BackendVideo): Video {
   const url = video.url.startsWith('/media/') ? `${mediaBaseUrl}/${video.url.slice('/media/'.length)}` : video.url;
   const thumbnailUrl = video.thumbnail_url?.startsWith('/media/')
     ? `${mediaBaseUrl}/${video.thumbnail_url.slice('/media/'.length)}`
-    : video.thumbnail_url ?? undefined;
+    : (video.thumbnail_url ?? undefined);
 
   return {
     id: String(video.id ?? video.video_id),

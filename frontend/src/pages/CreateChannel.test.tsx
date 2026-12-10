@@ -31,9 +31,13 @@ describe('CreateChannel', () => {
     fireEvent.change(description, { target: { value: 'Descripción' } });
     fireEvent.click(screen.getByRole('button', { name: 'Crear canal' }));
 
-    await waitFor(() => expect(onCreated).toHaveBeenCalledWith(expect.objectContaining({
-      channel_name: 'Mi Canal',
-      channel_description: 'Descripción',
-    })));
+    await waitFor(() =>
+      expect(onCreated).toHaveBeenCalledWith(
+        expect.objectContaining({
+          channel_name: 'Mi Canal',
+          channel_description: 'Descripción',
+        })
+      )
+    );
   });
 });

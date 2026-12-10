@@ -13,20 +13,17 @@ export function Avatar({ src, name, size = 'medium' }: Props) {
     setFailed(false);
   }, [src]);
 
-  const initials = name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part.charAt(0).toUpperCase())
-    .join('') || '?';
+  const initials =
+    name
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((part) => part.charAt(0).toUpperCase())
+      .join('') || '?';
 
   if (!src || failed) {
     return (
-      <span
-        className={`avatar avatar--${size} avatar--fallback`}
-        role="img"
-        aria-label={`Foto de perfil de ${name}`}
-      >
+      <span className={`avatar avatar--${size} avatar--fallback`} role="img" aria-label={`Foto de perfil de ${name}`}>
         {initials}
       </span>
     );

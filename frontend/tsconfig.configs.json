@@ -1,5 +1,5 @@
 {
-  "include": ["*.config.ts", "*.setup.ts"],
+  "include": ["*.config.ts", "*.setup.ts", "e2e/**/*.ts"],
   "compilerOptions": {
     "noEmit": true,
     "outDir": "./dist/configs",

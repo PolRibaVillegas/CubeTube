@@ -56,11 +56,7 @@ export function ChannelPage({ userId, onVideoSelect, onBack }: Props) {
           setUser(userData);
           setChannel(channelData);
           setAvatarDraft(userData.avatar_url ?? '');
-          setSubscribed(
-            auth.user
-              ? (channelData.subscriber_ids ?? []).map(String).includes(auth.user.user_id)
-              : false
-          );
+          setSubscribed(auth.user ? (channelData.subscriber_ids ?? []).map(String).includes(auth.user.user_id) : false);
         }
       } catch (loadError: unknown) {
         if (active) {
@@ -119,30 +115,31 @@ export function ChannelPage({ userId, onVideoSelect, onBack }: Props) {
       const params = new URLSearchParams({ channel_id: channel.channel_id });
       const response = await fetch(
         `${getEnv().API_BASE_URL}/channels/${nextSubscribed ? 'subscribe' : 'unsubscribe'}?${params}`,
-        { method: nextSubscribed ? 'POST' : 'PUT', credentials: 'include' },
+        { method: nextSubscribed ? 'POST' : 'PUT', credentials: 'include' }
       );
       if (!response.ok) throw new Error('No se ha podido actualizar la suscripción.');
       const updated: Channel = await response.json();
       setChannel(updated);
-      setSubscribed(
-        (updated.subscriber_ids ?? []).map(String).includes(auth.user.user_id)
-      );
+      setSubscribed((updated.subscriber_ids ?? []).map(String).includes(auth.user.user_id));
     } catch (subscriptionError: unknown) {
       setSubscribed(!nextSubscribed);
-      setError(subscriptionError instanceof Error ? subscriptionError.message : 'No se ha podido actualizar la suscripción.');
+      setError(
+        subscriptionError instanceof Error ? subscriptionError.message : 'No se ha podido actualizar la suscripción.'
+      );
     }
   }
 
   async function saveAvatar(newUrlOrFile: string | File) {
     if (!canCreateVideo) return;
-    const nextAvatar = newUrlOrFile instanceof File
-      ? await new Promise<string>((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
-          reader.onerror = () => reject(new Error('No se ha podido leer la imagen seleccionada.'));
-          reader.readAsDataURL(newUrlOrFile);
-        })
-      : newUrlOrFile;
+    const nextAvatar =
+      newUrlOrFile instanceof File
+        ? await new Promise<string>((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+            reader.onerror = () => reject(new Error('No se ha podido leer la imagen seleccionada.'));
+            reader.readAsDataURL(newUrlOrFile);
+          })
+        : newUrlOrFile;
     try {
       const response = await fetch(`${getEnv().API_BASE_URL}/users/${encodeURIComponent(userId)}/avatar`, {
         method: 'PUT',
@@ -155,9 +152,7 @@ export function ChannelPage({ userId, onVideoSelect, onBack }: Props) {
       setUser(updated);
       setAvatarDraft(updated.avatar_url ?? '');
     } catch (saveError: unknown) {
-      throw saveError instanceof Error
-        ? saveError
-        : new Error('No se ha podido actualizar la foto.');
+      throw saveError instanceof Error ? saveError : new Error('No se ha podido actualizar la foto.');
     }
   }
 
@@ -168,18 +163,15 @@ export function ChannelPage({ userId, onVideoSelect, onBack }: Props) {
     setChannelEditError(null);
     setIsSavingChannel(true);
     try {
-      const response = await fetch(
-        `${getEnv().API_BASE_URL}/channels/${encodeURIComponent(channel.channel_id)}`,
-        {
-          method: 'PUT',
-          credentials: 'include',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            channel_name: channelNameDraft.trim(),
-            channel_description: channelDescriptionDraft.trim(),
-          }),
-        },
-      );
+      const response = await fetch(`${getEnv().API_BASE_URL}/channels/${encodeURIComponent(channel.channel_id)}`, {
+        method: 'PUT',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          channel_name: channelNameDraft.trim(),
+          channel_description: channelDescriptionDraft.trim(),
+        }),
+      });
       if (!response.ok) throw new Error('No se han podido guardar los cambios del canal.');
       const updated: Channel = await response.json();
       setChannel(updated);
@@ -188,7 +180,7 @@ export function ChannelPage({ userId, onVideoSelect, onBack }: Props) {
       setIsChannelEditorOpen(false);
     } catch (saveError: unknown) {
       setChannelEditError(
-        saveError instanceof Error ? saveError.message : 'No se han podido guardar los cambios del canal.',
+        saveError instanceof Error ? saveError.message : 'No se han podido guardar los cambios del canal.'
       );
     } finally {
       setIsSavingChannel(false);
@@ -423,9 +415,7 @@ export function ChannelPage({ userId, onVideoSelect, onBack }: Props) {
                     const selected = event.target.files?.[0] ?? null;
                     setThumbnail(selected);
                     setThumbnailPreview(
-                      selected && typeof URL.createObjectURL === 'function'
-                        ? URL.createObjectURL(selected)
-                        : ''
+                      selected && typeof URL.createObjectURL === 'function' ? URL.createObjectURL(selected) : ''
                     );
                   }}
                 />

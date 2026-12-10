@@ -123,17 +123,19 @@ it('lets the channel owner edit the name and description together', async () => 
   await userEvent.type(screen.getByLabelText('Descripción'), 'Una nueva descripción');
   await userEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
 
-  await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(
-    expect.stringContaining('/channels/2'),
-    expect.objectContaining({
-      method: 'PUT',
-      credentials: 'include',
-      body: JSON.stringify({
-        channel_name: 'Canal actualizado',
-        channel_description: 'Una nueva descripción',
-      }),
-    }),
-  ));
+  await waitFor(() =>
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringContaining('/channels/2'),
+      expect.objectContaining({
+        method: 'PUT',
+        credentials: 'include',
+        body: JSON.stringify({
+          channel_name: 'Canal actualizado',
+          channel_description: 'Una nueva descripción',
+        }),
+      })
+    )
+  );
   expect(await screen.findByText('@Canal actualizado')).toBeInTheDocument();
   expect(screen.getByText('Una nueva descripción')).toBeInTheDocument();
   expect(screen.queryByLabelText('Nombre del canal')).not.toBeInTheDocument();
@@ -189,16 +191,12 @@ it('previews and uploads a selected thumbnail with the video', async () => {
   fireEvent.change(screen.getByLabelText(/Seleccionar archivo de vídeo/i), { target: { files: [file] } });
   fireEvent.change(screen.getByLabelText(/Seleccionar miniatura del vídeo/i), { target: { files: [thumbnail] } });
 
-  await waitFor(() =>
-    expect(screen.getByRole('img', { name: 'Vista previa de la miniatura' })).toBeInTheDocument()
-  );
+  await waitFor(() => expect(screen.getByRole('img', { name: 'Vista previa de la miniatura' })).toBeInTheDocument());
 
   fireEvent.change(screen.getByLabelText('Título'), { target: { value: 'Archivo nuevo' } });
   fireEvent.click(screen.getByRole('button', { name: 'Subir vídeo' }));
 
-  await waitFor(() =>
-    expect(mockedUploadVideo).toHaveBeenCalledWith(expect.objectContaining({ file, thumbnail }))
-  );
+  await waitFor(() => expect(mockedUploadVideo).toHaveBeenCalledWith(expect.objectContaining({ file, thumbnail })));
 });
 
 it('opens the avatar editor from the profile picture and hides inputs in the channel view', async () => {

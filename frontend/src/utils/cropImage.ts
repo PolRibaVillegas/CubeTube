@@ -31,21 +31,11 @@ export async function getCroppedImageFile(
   context.beginPath();
   context.arc(outputSize / 2, outputSize / 2, outputSize / 2, 0, Math.PI * 2);
   context.clip();
-  context.drawImage(
-    image,
-    cropArea.x,
-    cropArea.y,
-    cropArea.width,
-    cropArea.height,
-    0,
-    0,
-    outputSize,
-    outputSize
-  );
+  context.drawImage(image, cropArea.x, cropArea.y, cropArea.width, cropArea.height, 0, 0, outputSize, outputSize);
 
   const blob = await new Promise<Blob>((resolve, reject) => {
     canvas.toBlob(
-      (result) => result ? resolve(result) : reject(new Error('No se ha podido generar la imagen recortada.')),
+      (result) => (result ? resolve(result) : reject(new Error('No se ha podido generar la imagen recortada.'))),
       'image/webp',
       0.92
     );

@@ -162,12 +162,7 @@ function App() {
     <div className="App">
       <header className="App-header">
         {window.location.pathname !== '/' && <BrandLogo />}
-        <Header
-          user={auth.user}
-          onLogin={goAuth}
-          onLogout={() => void handleLogout()}
-          onMyChannel={goMyChannel}
-        />
+        <Header user={auth.user} onLogin={goAuth} onLogout={() => void handleLogout()} onMyChannel={goMyChannel} />
         {selectedVideo ? (
           <VideoDetail video={selectedVideo} onBack={goHome} onViewStatistics={viewStatistics} />
         ) : watchVideoId ? (

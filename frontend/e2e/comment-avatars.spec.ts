@@ -11,15 +11,17 @@ test('comment avatars are visible', async ({ page }) => {
     if (url.pathname === '/api/videos') {
       await route.fulfill({
         headers,
-        body: JSON.stringify([{
-          id: '1',
-          title: 'Vídeo de prueba',
-          description: 'Descripción',
-          url: '/media/1.mp4',
-          duration: 120,
-          views: 10,
-          likes: 2,
-        }]),
+        body: JSON.stringify([
+          {
+            id: '1',
+            title: 'Vídeo de prueba',
+            description: 'Descripción',
+            url: '/media/1.mp4',
+            duration: 120,
+            views: 10,
+            likes: 2,
+          },
+        ]),
       });
       return;
     }
@@ -48,16 +50,18 @@ test('comment avatars are visible', async ({ page }) => {
     if (url.pathname === '/api/comments/video/1') {
       await route.fulfill({
         headers,
-        body: JSON.stringify([{
-          comment_id: 1,
-          user_id: 42,
-          father_comment_id: -1,
-          likes: 0,
-          textt: 'Comentario visible',
-          author: 'Ada Lovelace',
-          timestamp: 1790785620,
-          avatar_url: null,
-        }]),
+        body: JSON.stringify([
+          {
+            comment_id: 1,
+            user_id: 42,
+            father_comment_id: -1,
+            likes: 0,
+            textt: 'Comentario visible',
+            author: 'Ada Lovelace',
+            timestamp: 1790785620,
+            avatar_url: null,
+          },
+        ]),
       });
       return;
     }
