@@ -55,6 +55,62 @@ class VideoServiceTest {
     }
 
     @Test
+    void shouldSearchVideoTitlesByCaseInsensitiveSubstring(@TempDir Path storeDirectory) throws IOException {
+        Files.writeString(
+                storeDirectory.resolve("1.json"),
+                """
+                {"id": 1, "title": "The Galactic Adventure", "duration": 12}
+                """
+        );
+        Files.writeString(
+                storeDirectory.resolve("2.json"),
+                """
+                {"id": 2, "title": "A Different Story", "duration": 12}
+                """
+        );
+        Files.writeString(
+                storeDirectory.resolve("3.json"),
+                """
+                {"id": 3, "title": "Adventure Begins", "duration": 12}
+                """
+        );
+        VideoService videoService = new VideoService(storeDirectory.toString(), new ObjectMapper());
+
+        assertEquals(
+                List.of(new VideosInformation("1", "The Galactic Adventure", "", "/media/1.mp4", 12, 0, 0)),
+                videoService.searchVideos("ADVENT")
+        );
+        assertTrue(videoService.searchVideos("   ").isEmpty());
+    }
+
+    @Test
+    void shouldReturnRandomVideosInNonRepeatingBatches(@TempDir Path storeDirectory) throws IOException {
+        for (int id = 1; id <= 9; id++) {
+            Files.writeString(
+                    storeDirectory.resolve(id + ".json"),
+                    "{\"id\": " + id + ", \"title\": \"Video " + id + "\", \"duration\": 12}"
+            );
+        }
+        VideoService videoService = new VideoService(storeDirectory.toString(), new ObjectMapper());
+
+        var firstBatch = videoService.getRandomVideos(8, null);
+        List<VideosInformation> randomVideos = firstBatch.videos();
+
+        assertEquals(8, randomVideos.size());
+        assertTrue(firstBatch.has_more());
+        assertEquals(8, randomVideos.stream().map(VideosInformation::video_id).distinct().count());
+        assertTrue(randomVideos.stream().allMatch(video -> video.video_id().matches("[1-9]")));
+
+        var finalBatch = videoService.getRandomVideos(
+                8,
+                randomVideos.stream().map(VideosInformation::video_id).toList()
+        );
+        assertEquals(1, finalBatch.videos().size());
+        assertFalse(finalBatch.has_more());
+        assertTrue(randomVideos.stream().noneMatch(video -> video.video_id().equals(finalBatch.videos().get(0).video_id())));
+    }
+
+    @Test
     void shouldReturnVideoViewDatesForStatistics(@TempDir Path storeDirectory) throws IOException {
         Files.writeString(
                 storeDirectory.resolve("7.json"),
