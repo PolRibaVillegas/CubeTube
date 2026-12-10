@@ -19,16 +19,15 @@ The repo is a monorepo with two independently built apps plus a Python tool:
 
 ### Backend (`backend/`)
 
-* Run the app: run `ProtubeBackApplication` from the IDE, or `./mvnw spring-boot:run` — requires the
-  `ENV_PROTUBE_STORE_DIR` environment variable set to the absolute path of the video store folder (see
-  `application.properties`). OAuth login also needs `ENV_PROTUBE_GOOGLE_CLIENT_ID` /
-  `ENV_PROTUBE_GOOGLE_CLIENT_SECRET`.
+* Run the app: run `ProtubeBackApplication` from the IDE, or `./mvnw spring-boot:run`. The video store defaults to
+  `~/.protube/store/`; set `ENV_PROTUBE_STORE_DIR` to use a different absolute path (see `application.properties`).
+  OAuth login also needs `ENV_PROTUBE_GOOGLE_CLIENT_ID` / `ENV_PROTUBE_GOOGLE_CLIENT_SECRET`.
 * Build + run all tests: `./mvnw clean verify` (from `backend/`).
 * Run a single test class: `./mvnw test -Dtest=ClassName`; a single method: `./mvnw test -Dtest=ClassName#methodName`.
 * Coverage report (JaCoCo, used in CI): `./mvnw clean verify -Pcoverage`; HTML report at
   `backend/target/site/jacoco/`.
-* Two Spring profiles: `dev` (default, file-backed H2 under `ENV_PROTUBE_STORE_DIR`,
-  `pro_tube.load_initial_data=true`) and `prod` (PostgreSQL).
+* Two Spring profiles: `dev` (default, file-backed H2 under `~/.protube/store/` or the configured
+  `ENV_PROTUBE_STORE_DIR`, with `pro_tube.load_initial_data=true`) and `prod` (PostgreSQL).
 
 ### Frontend (`frontend/`)
 
