@@ -237,7 +237,7 @@ describe('VideoDetail', () => {
       comment_id: 7,
       user_id: 42,
       father_comment_id: -1,
-      likes: 0,
+      likes: 20,
       textt: 'Root comment',
       author: 'Ada Lovelace',
       timestamp: 1790785620,
@@ -249,25 +249,31 @@ describe('VideoDetail', () => {
       father_comment_id: 7,
       textt: 'Reply comment',
       author: 'Grace Hopper',
+      likes: 0,
     };
     let commentData = [rootComment];
-    let rootCommentLiked = false;
+    const likedCommentIds = new Set<number>();
     const fetchMock = jest.mocked(global.fetch);
     fetchMock.mockImplementation(async (input, init) => {
       const url = String(input);
       if (url.includes('/comments/video/')) {
         return createResponse(
-          commentData.map((comment) =>
-            comment.comment_id === 7 ? { ...comment, liked_by_current_user: rootCommentLiked } : comment
-          )
+          commentData.map((comment) => ({
+            ...comment,
+            liked_by_current_user: likedCommentIds.has(comment.comment_id),
+          }))
         );
       }
       if (url.includes('/comments/likeComment')) {
-        rootCommentLiked = !rootCommentLiked;
+        const commentId = Number(new URL(url, 'http://localhost').searchParams.get('comment_id'));
+        const wasLiked = likedCommentIds.has(commentId);
+        if (wasLiked) likedCommentIds.delete(commentId);
+        else likedCommentIds.add(commentId);
         commentData = commentData.map((comment) =>
-          comment.comment_id === 7 ? { ...comment, likes: comment.likes + (rootCommentLiked ? 1 : -1) } : comment
+          comment.comment_id === commentId ? { ...comment, likes: comment.likes + (wasLiked ? -1 : 1) } : comment
         );
-        return createResponse({});
+        const updatedComment = commentData.find((comment) => comment.comment_id === commentId);
+        return createResponse({ ...updatedComment, liked_by_current_user: !wasLiked });
       }
       if (url.includes('/comments/replyComment')) {
         commentData = [...commentData, replyComment];
@@ -300,22 +306,34 @@ describe('VideoDetail', () => {
       })
     ).toBe(true);
 
+    const replyElement = screen.getByText('Reply comment').closest('li');
+    expect(replyElement).not.toBeNull();
+    const replyLikeButton = within(replyElement as HTMLElement).getByRole('button', {
+      name: 'Me gusta el comentario',
+    });
+    await user.click(replyLikeButton);
+    const likedReplyButton = await within(replyElement as HTMLElement).findByRole('button', {
+      name: 'Quitar me gusta del comentario',
+    });
+    expect(likedReplyButton).toHaveTextContent('1 me gusta');
+
     const commentLikeButton = within(rootCommentElement as HTMLElement).getAllByRole('button', {
       name: 'Me gusta el comentario',
     })[0];
+    expect(commentLikeButton).toHaveTextContent('20 me gusta');
     expect(commentLikeButton).toHaveAttribute('aria-pressed', 'false');
     await user.click(commentLikeButton);
-    const likedCommentButton = await within(rootCommentElement as HTMLElement).findByRole('button', {
+    const likedCommentButton = within(rootCommentElement as HTMLElement).getAllByRole('button', {
       name: 'Quitar me gusta del comentario',
-    });
+    })[0];
     expect(likedCommentButton).toHaveAttribute('aria-pressed', 'true');
-    expect(likedCommentButton).toHaveTextContent('1 me gusta');
+    expect(likedCommentButton).toHaveTextContent('21 me gusta');
     await user.click(likedCommentButton);
     const unlikedCommentButton = within(rootCommentElement as HTMLElement).getAllByRole('button', {
       name: 'Me gusta el comentario',
     })[0];
     expect(unlikedCommentButton).toHaveAttribute('aria-pressed', 'false');
-    expect(unlikedCommentButton).toHaveTextContent('0 me gusta');
+    expect(unlikedCommentButton).toHaveTextContent('20 me gusta');
     await user.click(screen.getByRole('link', { name: 'Ada Lovelace' }));
     expect(window.location.pathname).toBe('/channel/42');
     window.history.pushState({}, '', '/');
@@ -331,6 +349,72 @@ describe('VideoDetail', () => {
           String(input).endsWith('/comments') && init?.method === 'POST' && String(init.body).includes('A root comment')
       )
     ).toBe(true);
+  });
+
+  it('keeps the existing count and state when the comment-like request fails', async () => {
+    const user = userEvent.setup();
+    const comment = {
+      comment_id: 7,
+      user_id: 42,
+      father_comment_id: -1,
+      likes: 20,
+      textt: 'Historical likes',
+      liked_by_current_user: false,
+    };
+    const fetchMock = jest.mocked(global.fetch);
+    fetchMock.mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes('/comments/video/')) return createResponse([comment]);
+      if (url.includes('/comments/likeComment')) return createResponse({}, false);
+      return createResponse([]);
+    });
+
+    render(<VideoDetail video={video} onBack={jest.fn()} />);
+    const likeButton = await screen.findByRole('button', { name: 'Me gusta el comentario' });
+    fetchMock.mockClear();
+    await user.click(likeButton);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('No se ha podido actualizar el like.');
+    expect(likeButton).toHaveTextContent('20 me gusta');
+    expect(likeButton).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('prevents overlapping like requests for the same comment', async () => {
+    const user = userEvent.setup();
+    const comment = {
+      comment_id: 7,
+      user_id: 42,
+      father_comment_id: -1,
+      likes: 20,
+      textt: 'Historical likes',
+      liked_by_current_user: false,
+    };
+    let resolveLikeRequest: (response: Response) => void = () => undefined;
+    const pendingResponse = new Promise<Response>((resolve) => {
+      resolveLikeRequest = resolve;
+    });
+    const fetchMock = jest.mocked(global.fetch);
+    fetchMock.mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes('/comments/video/')) return createResponse([comment]);
+      if (url.includes('/comments/likeComment')) return pendingResponse;
+      return createResponse([]);
+    });
+
+    render(<VideoDetail video={video} onBack={jest.fn()} />);
+    const likeButton = await screen.findByRole('button', { name: 'Me gusta el comentario' });
+    fetchMock.mockClear();
+    await user.click(likeButton);
+    expect(likeButton).toBeDisabled();
+    await user.click(likeButton);
+    expect(fetchMock.mock.calls.filter(([input]) => String(input).includes('/comments/likeComment'))).toHaveLength(1);
+
+    resolveLikeRequest(createResponse({ ...comment, likes: 21, liked_by_current_user: true }));
+    await waitFor(() => {
+      expect(likeButton).toBeEnabled();
+      expect(likeButton).toHaveTextContent('21 me gusta');
+    });
+    expect(likeButton).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('restores the original like count and reports a failed video like', async () => {

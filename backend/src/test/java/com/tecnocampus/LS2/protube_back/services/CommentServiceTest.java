@@ -13,6 +13,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.Executors;
+import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -158,6 +160,97 @@ class CommentServiceTest {
         assertFalse(unliked.liked_by_current_user());
         assertEquals(1, liked.likes());
         assertTrue(liked.liked_by_current_user());
+    }
+
+    @Test
+    void shouldPreserveHistoricalLikeCountWhenTogglingLikes(@TempDir Path storeDirectory) throws IOException {
+        Files.writeString(storeDirectory.resolve("7.json"), """
+                {
+                  "id": 7,
+                  "meta": {
+                    "comments": [
+                      {
+                        "comment_id": 0,
+                        "user_id": 42,
+                        "father_comment_id": -1,
+                        "text": "Comment with historical likes",
+                        "like_count": 20,
+                        "liked_by_users": []
+                      }
+                    ]
+                  }
+                }
+                """);
+        CommentService commentService = new CommentService(storeDirectory.toString(), new ObjectMapper());
+
+        CommentInformation liked = commentService.likeComment(7, 84, 0);
+
+        assertEquals(21, liked.likes());
+        assertTrue(liked.liked_by_current_user());
+        assertEquals(21, commentService.getCommentsByVideo(7).get(0).likes());
+
+        CommentInformation unliked = commentService.likeComment(7, 84, 0);
+
+        assertEquals(20, unliked.likes());
+        assertFalse(unliked.liked_by_current_user());
+        assertEquals(20, commentService.getCommentsByVideo(7).get(0).likes());
+    }
+
+    @Test
+    void shouldKeepLikeCountsConsistentForRepliesAndDistinctUsers(@TempDir Path storeDirectory) throws IOException {
+        Files.writeString(storeDirectory.resolve("7.json"), """
+                {
+                  "id": 7,
+                  "meta": {
+                    "comments": [
+                      {
+                        "comment_id": 0,
+                        "user_id": 42,
+                        "father_comment_id": -1,
+                        "text": "Parent",
+                        "like_count": 0,
+                        "liked_by_users": []
+                      },
+                      {
+                        "comment_id": 1,
+                        "user_id": 84,
+                        "father_comment_id": 0,
+                        "text": "Reply",
+                        "like_count": 0,
+                        "liked_by_users": []
+                      }
+                    ]
+                  }
+                }
+                """);
+        CommentService commentService = new CommentService(storeDirectory.toString(), new ObjectMapper());
+
+        CommentInformation firstLike = commentService.likeComment(7, 42, 1);
+        CommentInformation secondLike = commentService.likeComment(7, 84, 1);
+        CommentInformation firstUnlike = commentService.likeComment(7, 42, 1);
+
+        assertEquals(1, firstLike.likes());
+        assertEquals(2, secondLike.likes());
+        assertEquals(1, firstUnlike.likes());
+        assertFalse(firstUnlike.liked_by_current_user());
+        assertEquals(1, commentService.getCommentsByVideo(7).get(1).likes());
+    }
+
+    @Test
+    void shouldNotLoseConcurrentLikesFromDifferentUsers(@TempDir Path storeDirectory) throws Exception {
+        Files.writeString(storeDirectory.resolve("7.json"), """
+                {"id":7,"meta":{"comments":[{"comment_id":0,"like_count":0,"liked_by_users":[]}]}}
+                """);
+        CommentService commentService = new CommentService(storeDirectory.toString(), new ObjectMapper());
+
+        try (var executor = Executors.newFixedThreadPool(8)) {
+            var requests = IntStream.rangeClosed(1, 20)
+                    .mapToObj(userId -> executor.submit(() -> commentService.likeComment(7, userId, 0)))
+                    .toList();
+            for (var result : requests) result.get();
+        }
+
+        assertEquals(20, commentService.getCommentsByVideo(7).get(0).likes());
     }
 
     @Test

@@ -16,7 +16,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 @Service
 public class CommentService {
@@ -43,7 +45,7 @@ public class CommentService {
         this.userRepository = userRepository;
     }
 
-    public CommentInformation createComment(CommentCommand commentCommand) {
+    public synchronized CommentInformation createComment(CommentCommand commentCommand) {
         if (commentCommand == null || commentCommand.text() == null || commentCommand.text().isBlank()) {
             throw new IllegalArgumentException("Comment text is required");
         }
@@ -69,7 +71,7 @@ public class CommentService {
         }
     }
 
-    public CommentInformation likeComment(int videoId, int userId, int commentId) {
+    public synchronized CommentInformation likeComment(int videoId, int userId, int commentId) {
         Path metadataFile = metadataFile(videoId);
         try {
             ObjectNode metadata = (ObjectNode) objectMapper.readTree(metadataFile.toFile());
@@ -80,16 +82,15 @@ public class CommentService {
             }
             ObjectNode comment = (ObjectNode) comments.get(commentId);
             ArrayNode likedBy = comment.withArray("liked_by_users");
-            boolean removing = false;
-            for (int index = 0; index < likedBy.size(); index++) {
-                if (likedBy.get(index).asInt(-1) == userId) {
-                    likedBy.remove(index);
-                    removing = true;
-                    break;
-                }
-            }
-            if (!removing) likedBy.add(userId);
-            int likes = likedBy.size();
+            Set<Integer> likedUserIds = likedUserIds(likedBy);
+            int storedLikeCount = Math.max(0, comment.path("like_count").asInt(0));
+            int historicalLikes = Math.max(0, storedLikeCount - likedUserIds.size());
+
+            if (!likedUserIds.remove(userId)) likedUserIds.add(userId);
+
+            likedBy.removeAll();
+            likedUserIds.forEach(likedBy::add);
+            int likes = historicalLikes + likedUserIds.size();
             comment.put("like_count", likes);
             objectMapper.writeValue(metadataFile.toFile(), metadata);
             return commentInformation(comment, commentId, userId);
@@ -98,7 +99,7 @@ public class CommentService {
         }
     }
 
-    public CommentInformation replyToComment(int videoId, int userId, int parentCommentId, String content) {
+    public synchronized CommentInformation replyToComment(int videoId, int userId, int parentCommentId, String content) {
         if (content == null || content.isBlank()) {
             throw new IllegalArgumentException("Reply text is required");
         }
@@ -196,6 +197,10 @@ public class CommentService {
     private CommentInformation commentInformation(JsonNode comment, int fallbackId, Integer currentUserId) {
         int commentUserId = comment.path("user_id").asInt(-1);
         JsonNode likedByUsers = comment.path("liked_by_users");
+        int likes = Math.max(
+                Math.max(0, comment.path("like_count").asInt(0)),
+                likedUserIds(likedByUsers).size()
+        );
         boolean likedByCurrentUser = currentUserId != null
                 && likedByUsers.isArray()
                 && containsUser(likedByUsers, currentUserId);
@@ -203,13 +208,24 @@ public class CommentService {
                 comment.path("comment_id").asInt(fallbackId),
                 commentUserId,
                 comment.path("father_comment_id").asInt(-1),
-                comment.path("like_count").asInt(0),
+                likes,
                 comment.path("text").asText(""),
                 comment.path("author").asText("Usuario"),
                 comment.path("timestamp").asLong(0),
                 resolveAvatarUrl(commentUserId),
                 likedByCurrentUser
         );
+    }
+
+    private Set<Integer> likedUserIds(JsonNode userIds) {
+        Set<Integer> uniqueUserIds = new LinkedHashSet<>();
+        if (userIds.isArray()) {
+            for (JsonNode storedUserId : userIds) {
+                int userId = storedUserId.asInt(-1);
+                if (userId >= 0) uniqueUserIds.add(userId);
+            }
+        }
+        return uniqueUserIds;
     }
 
     private boolean containsUser(JsonNode userIds, int userId) {

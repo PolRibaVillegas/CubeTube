@@ -18,12 +18,14 @@ function CommentItem({
   comment,
   comments,
   canInteract,
+  pendingLikeIds,
   onReply,
   onLike,
 }: {
   comment: Comment;
   comments: Comment[];
   canInteract: boolean;
+  pendingLikeIds: ReadonlySet<number>;
   onReply: (comment: Comment) => void;
   onLike: (comment: Comment) => void;
 }) {
@@ -63,7 +65,7 @@ function CommentItem({
             type="button"
             className="comment-like-button"
             onClick={() => onLike(comment)}
-            disabled={!canInteract}
+            disabled={!canInteract || pendingLikeIds.has(comment.comment_id)}
             aria-label={comment.liked_by_current_user ? 'Quitar me gusta del comentario' : 'Me gusta el comentario'}
             aria-pressed={comment.liked_by_current_user ?? false}
           >
@@ -83,6 +85,7 @@ function CommentItem({
               comment={reply}
               comments={comments}
               canInteract={canInteract}
+              pendingLikeIds={pendingLikeIds}
               onReply={onReply}
               onLike={onLike}
             />
@@ -108,6 +111,8 @@ export function VideoDetail({ video, onBack, onViewStatistics }: Props) {
   const [likeStateLoading, setLikeStateLoading] = useState(false);
   const [subscribed, setSubscribed] = useState(false);
   const [comments, setComments] = useState<Comment[]>([]);
+  const [pendingCommentLikes, setPendingCommentLikes] = useState<Set<number>>(() => new Set());
+  const pendingCommentLikeIds = useRef<Set<number>>(new Set());
   const [commentsError, setCommentsError] = useState<string | null>(null);
   const [commentText, setCommentText] = useState('');
   const [replyingTo, setReplyingTo] = useState<Comment | null>(null);
@@ -291,20 +296,11 @@ export function VideoDetail({ video, onBack, onViewStatistics }: Props) {
 
   const toggleCommentLike = async (comment: Comment) => {
     if (!auth.user) return;
-    setInteractionError(null);
+    if (pendingCommentLikeIds.current.has(comment.comment_id)) return;
 
-    const wasLiked = comment.liked_by_current_user ?? false;
-    setComments((current) =>
-      current.map((item) =>
-        item.comment_id === comment.comment_id
-          ? {
-              ...item,
-              likes: Math.max(0, item.likes + (wasLiked ? -1 : 1)),
-              liked_by_current_user: !wasLiked,
-            }
-          : item
-      )
-    );
+    pendingCommentLikeIds.current.add(comment.comment_id);
+    setPendingCommentLikes(new Set(pendingCommentLikeIds.current));
+    setInteractionError(null);
 
     try {
       const params = new URLSearchParams({
@@ -317,10 +313,31 @@ export function VideoDetail({ video, onBack, onViewStatistics }: Props) {
         credentials: 'include',
       });
       if (!response.ok) throw new Error('No se ha podido actualizar el like.');
-      await reloadComments();
+      const updatedComment: Comment = await response.json();
+      setComments((current) =>
+        current.map((item) =>
+          item.comment_id === comment.comment_id
+            ? {
+                ...item,
+                likes: updatedComment.likes,
+                liked_by_current_user: updatedComment.liked_by_current_user,
+              }
+            : item
+        )
+      );
     } catch (error: unknown) {
-      setInteractionError(error instanceof Error ? error.message : 'No se ha podido actualizar el like.');
-      await reloadComments();
+      const requestError = error instanceof Error ? error.message : 'No se ha podido actualizar el like.';
+      setInteractionError(requestError);
+      try {
+        await reloadComments();
+      } catch (reloadError: unknown) {
+        const reloadMessage =
+          reloadError instanceof Error ? reloadError.message : 'No se ha podido confirmar el estado actualizado.';
+        setInteractionError(`${requestError} ${reloadMessage}`);
+      }
+    } finally {
+      pendingCommentLikeIds.current.delete(comment.comment_id);
+      setPendingCommentLikes(new Set(pendingCommentLikeIds.current));
     }
   };
 
@@ -560,6 +577,7 @@ export function VideoDetail({ video, onBack, onViewStatistics }: Props) {
                 comment={comment}
                 comments={comments}
                 canInteract={Boolean(auth.user)}
+                pendingLikeIds={pendingCommentLikes}
                 onReply={(target) => {
                   setReplyingTo(target);
                   setCommentText('');
